@@ -1,6 +1,6 @@
 import { Request } from '@paperback/types'
 
-const WEBSITE_BASE = 'https://v7.kiryuu.to'
+export const WEBSITE_BASE = 'https://v8.kiryuu.to'
 
 export const createRequestObject = (requestObj: any): Request => {
     const isImage = /\.(png|jpe?g|webp|gif)$/i.test(requestObj.url || '')
@@ -35,14 +35,21 @@ export const normalizeUrl = (url: string, baseUrl: string = WEBSITE_BASE): strin
 
 export const decodeHTMLEntity = (str: string): string => {
     return str
-        .replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(parseInt(dec)))
+        .replace(/&#x([0-9a-f]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)))
+        .replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(parseInt(dec, 10)))
         .replace(/&amp;/g, '&')
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
         .replace(/&quot;/g, '"')
         .replace(/&apos;/g, "'")
-        .replace(/&#x27;/g, "'")
-        .replace(/&#x2F;/g, '/')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&hellip;/g, '…')
+        .replace(/&mdash;/g, '—')
+        .replace(/&ndash;/g, '–')
+        .replace(/&lsquo;/g, '‘')
+        .replace(/&rsquo;/g, '’')
+        .replace(/&ldquo;/g, '“')
+        .replace(/&rdquo;/g, '”')
 }
 
 export const convertTime = (timeStr: string): Date => {

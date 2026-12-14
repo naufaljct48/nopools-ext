@@ -44,15 +44,28 @@ export const parseMangaDetails = (html: string, mangaId: string): SourceManga =>
     if (!image) image = extractText(html, /<img[^>]*src=["']([^"']+)["'][^>]*class=["'][^"']*wp-post-image/i)
     if (!image) image = extractText(html, /<img[^>]*class=["'][^"']*wp-post-image[^"']*["'][^>]*src=["']([^"']+)["']/i)
 
-    const lowerHtml = html.toLowerCase()
     let status = 'Unknown'
-    if (lowerHtml.includes('ongoing')) status = 'Ongoing'
-    else if (lowerHtml.includes('completed')) status = 'Completed'
-    else if (lowerHtml.includes('hiatus')) status = 'Hiatus'
+    const schemaStatus = extractText(html, /"creativeWorkStatus"\s*:\s*"([^"]+)"/i).toLowerCase()
+    if (schemaStatus.includes('ongoing')) status = 'Ongoing'
+    else if (schemaStatus.includes('completed')) status = 'Completed'
+    else if (schemaStatus.includes('hiatus')) status = 'Hiatus'
+    else {
+        const lowerHtml = html.toLowerCase()
+        if (lowerHtml.includes('ongoing')) status = 'Ongoing'
+        else if (lowerHtml.includes('completed')) status = 'Completed'
+        else if (lowerHtml.includes('hiatus')) status = 'Hiatus'
+    }
 
     let author = 'Unknown'
+    let artist = 'Unknown'
     const authorRow = html.match(/<h4[^>]*>[\s\S]*?(author|artist)[\s\S]*?<\/h4>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i)
     if (authorRow?.[2]) author = decodeAndClean(authorRow[2]) || 'Unknown'
+    if (author === 'Unknown') {
+        const schemaAuthor = decodeHTMLEntity(extractText(html, /"author"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"/i)).trim()
+        if (schemaAuthor) author = schemaAuthor
+    }
+    const schemaArtist = decodeHTMLEntity(extractText(html, /"illustrator"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"/i)).trim()
+    artist = schemaArtist || author
 
     const tags: Tag[] = []
     const genreMatches = html.matchAll(/<a[^>]*itemprop=["']genre["'][^>]*href=["'][^"']*\/genre\/([^/"']+)\/?["'][^>]*>([\s\S]*?)<\/a>/gi)
@@ -71,8 +84,19 @@ export const parseMangaDetails = (html: string, mangaId: string): SourceManga =>
         }))
     }
 
-    let desc = extractText(html, /<div[^>]*itemprop=["']description["'][^>]*data-show=["']true["'][^>]*>([\s\S]*?)<\/div>/i)
+    let desc = extractText(html, /<div[^>]*data-show=["']false["'][^>]*itemprop=["']description["'][^>]*>([\s\S]*?)<\/div>/i)
+    if (!desc) desc = extractText(html, /<div[^>]*itemprop=["']description["'][^>]*data-show=["']false["'][^>]*>([\s\S]*?)<\/div>/i)
+    if (!desc) desc = extractText(html, /<div[^>]*data-show=["']true["'][^>]*itemprop=["']description["'][^>]*>([\s\S]*?)<\/div>/i)
     if (!desc) desc = extractText(html, /<div[^>]*itemprop=["']description["'][^>]*>([\s\S]*?)<\/div>/i)
+    const cleanDesc = decodeHTMLEntity(
+        desc
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/p>/gi, '\n\n')
+            .replace(/<[^>]*>/g, '')
+    )
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
 
     return App.createSourceManga({
         id: mangaId,
@@ -81,9 +105,9 @@ export const parseMangaDetails = (html: string, mangaId: string): SourceManga =>
             image: normalizeUrl(image),
             status,
             author,
-            artist: author,
+            artist,
             tags: tagSections,
-            desc: decodeAndClean(desc)
+            desc: cleanDesc
         })
     })
 }

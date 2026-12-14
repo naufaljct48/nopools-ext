@@ -15,7 +15,7 @@ import {
     Response,
     SourceManga
 } from '@paperback/types'
-import { createRequestObject, extractMangaId } from './KiryuuHelper'
+import { WEBSITE_BASE, createRequestObject, extractMangaId } from './KiryuuHelper'
 import {
     parseMangaDetails,
     parseChapterList,
@@ -24,7 +24,32 @@ import {
     parseSearchTags
 } from './KiryuuParser'
 
-const WEBSITE_BASE = 'https://v7.kiryuu.to'
+const isTransientServerError = (response: Response): boolean => {
+    if (response.status >= 500) return true
+    const body = String(response.data ?? '')
+    return body.includes('Error establishing a database connection') || body.includes('<title>Database Error</title>')
+}
+
+const scheduleWithRetry = async (requestManager: any, request: Request, maxAttempts = 5): Promise<Response> => {
+    let lastResponse: Response | undefined
+    let lastError: unknown
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const response = await requestManager.schedule(request, 1) as Response
+            if (!isTransientServerError(response)) return response
+            lastResponse = response
+            lastError = undefined
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            if (!/status code 5\d\d/i.test(message) || attempt === maxAttempts) throw error
+            lastError = error
+        }
+    }
+
+    if (lastResponse) return lastResponse
+    throw lastError ?? new Error(`Request failed after ${maxAttempts} attempts: ${request.url}`)
+}
 
 const getSearchNonce = async (requestManager: any): Promise<string> => {
     const request = createRequestObject({
@@ -34,7 +59,7 @@ const getSearchNonce = async (requestManager: any): Promise<string> => {
             'referer': `${WEBSITE_BASE}/advanced-search/`
         }
     })
-    const response = await requestManager.schedule(request, 1)
+    const response = await scheduleWithRetry(requestManager, request)
     const nonce = String(response.data ?? '').match(/name=['"]search_nonce['"]\s+value=['"]([^'"]+)['"]/)?.[1] ?? ''
     if (!nonce) throw new Error('Failed to get Kiryuu search nonce')
     return nonce
@@ -72,7 +97,7 @@ const getIncludedTagsByPrefix = (query: SearchRequest, prefix: string): string[]
 }
 
 export const KiryuuInfo: SourceInfo = {
-    version: '2.2.12',
+    version: '2.2.13',
     name: 'Kiryuu',
     icon: 'icon.png',
     author: 'NaufalJCT48',
@@ -119,7 +144,7 @@ export class Kiryuu extends Source {
         const request = createRequestObject({
             url: `${WEBSITE_BASE}/manga/${mangaId}/`
         })
-        const response = await this.requestManager.schedule(request, 1)
+        const response = await scheduleWithRetry(this.requestManager, request)
         return parseMangaDetails(response.data as string, mangaId)
     }
 
@@ -127,80 +152,90 @@ export class Kiryuu extends Source {
         const detailsRequest = createRequestObject({
             url: `${WEBSITE_BASE}/manga/${mangaId}/`
         })
-        const detailsResponse = await this.requestManager.schedule(detailsRequest, 1)
-        const numericMangaId = extractMangaId(detailsResponse.data as string)
-        if (!numericMangaId) throw new Error(`Failed to extract manga_id from ${mangaId}`)
+        const detailsResponse = await scheduleWithRetry(this.requestManager, detailsRequest)
+        const detailsHtml = String(detailsResponse.data ?? '')
+        const numericMangaId = extractMangaId(detailsHtml)
 
-        const request = createRequestObject({
-            url: `${WEBSITE_BASE}/wp-admin/admin-ajax.php?manga_id=${numericMangaId}&page=1&action=chapter_list`,
-            headers: {
-                'hx-request': 'true',
-                'referer': `${WEBSITE_BASE}/manga/${mangaId}/`
+        if (numericMangaId) {
+            const request = createRequestObject({
+                url: `${WEBSITE_BASE}/wp-admin/admin-ajax.php?manga_id=${numericMangaId}&page=1&action=chapter_list`,
+                headers: {
+                    'hx-request': 'true',
+                    'referer': `${WEBSITE_BASE}/manga/${mangaId}/`
+                }
+            })
+            try {
+                const response = await scheduleWithRetry(this.requestManager, request)
+                const ajaxChapters = parseChapterList(String(response.data ?? ''), mangaId)
+                if (ajaxChapters.length > 0) return ajaxChapters
+            } catch {
+                // Fall back to chapters embedded on the manga detail page
             }
-        })
-        const response = await this.requestManager.schedule(request, 1)
-        return parseChapterList(response.data as string, mangaId)
+        }
+
+        const inlineChapters = parseChapterList(detailsHtml, mangaId)
+        if (inlineChapters.length > 0) return inlineChapters
+
+        if (!numericMangaId) throw new Error(`Failed to extract manga_id from ${mangaId}`)
+        return []
     }
 
     override async getChapterDetails(mangaId: string, chapterId: string): Promise<ChapterDetails> {
         const request = createRequestObject({
             url: `${WEBSITE_BASE}/manga/${mangaId}/${chapterId}/`
         })
-        const response = await this.requestManager.schedule(request, 1)
+        const response = await scheduleWithRetry(this.requestManager, request)
         return parseChapterDetails(response.data as string, mangaId, chapterId)
     }
 
     override async getHomePageSections(sectionCallback: (section: HomeSection) => void): Promise<void> {
-        const sections: Array<{ request: Request, section: HomeSection }> = [
-            {
-                request: createRequestObject({
-                    url: `${WEBSITE_BASE}/latest/`
-                }),
-                section: App.createHomeSection({
-                    id: 'featured',
-                    title: 'Featured',
-                    type: HomeSectionType.featured,
-                    containsMoreItems: false
-                })
-            },
-            {
-                request: createRequestObject({
-                    url: `${WEBSITE_BASE}/project/`
-                }),
-                section: App.createHomeSection({
-                    id: 'project_updates',
-                    title: 'Project Updates',
-                    type: HomeSectionType.singleRowNormal,
-                    containsMoreItems: true
-                })
-            },
-            {
-                request: createRequestObject({
-                    url: `${WEBSITE_BASE}/latest/`
-                }),
-                section: App.createHomeSection({
-                    id: 'latest_update',
-                    title: 'Latest Update',
-                    type: HomeSectionType.singleRowNormal,
-                    containsMoreItems: true
-                })
-            }
-        ]
+        const featuredSection = App.createHomeSection({
+            id: 'featured',
+            title: 'Featured',
+            type: HomeSectionType.featured,
+            containsMoreItems: false
+        })
+        const projectSection = App.createHomeSection({
+            id: 'project_updates',
+            title: 'Project Updates',
+            type: HomeSectionType.singleRowNormal,
+            containsMoreItems: true
+        })
+        const latestSection = App.createHomeSection({
+            id: 'latest_update',
+            title: 'Latest Update',
+            type: HomeSectionType.singleRowNormal,
+            containsMoreItems: true
+        })
 
-        for (const item of sections) {
-            sectionCallback(item.section)
-            const response = await this.requestManager.schedule(item.request, 1)
-            const parsedItems = parseMangaList(response.data as string)
-            item.section.items = item.section.id === 'featured' ? parsedItems.slice(0, 12) : parsedItems
-            sectionCallback(item.section)
-        }
+        sectionCallback(featuredSection)
+        sectionCallback(projectSection)
+        sectionCallback(latestSection)
+
+        const latestResponse = await scheduleWithRetry(
+            this.requestManager,
+            createRequestObject({ url: `${WEBSITE_BASE}/latest/` })
+        )
+        const latestItems = parseMangaList(latestResponse.data as string)
+        featuredSection.items = latestItems.slice(0, 12)
+        sectionCallback(featuredSection)
+
+        const projectResponse = await scheduleWithRetry(
+            this.requestManager,
+            createRequestObject({ url: `${WEBSITE_BASE}/project/` })
+        )
+        projectSection.items = parseMangaList(projectResponse.data as string)
+        sectionCallback(projectSection)
+
+        latestSection.items = latestItems
+        sectionCallback(latestSection)
     }
 
     override async getSearchTags(): Promise<TagSection[]> {
         const request = createRequestObject({
             url: `${WEBSITE_BASE}/advanced-search/`
         })
-        const response = await this.requestManager.schedule(request, 1)
+        const response = await scheduleWithRetry(this.requestManager, request)
         return parseSearchTags(response.data as string)
     }
 
@@ -224,7 +259,7 @@ export class Kiryuu extends Source {
             }
         })
 
-        const response = await this.requestManager.schedule(request, 1)
+        const response = await scheduleWithRetry(this.requestManager, request)
         const results = parseMangaList(response.data as string)
         const hasMore = results.length >= 20
 
@@ -236,7 +271,7 @@ export class Kiryuu extends Source {
 
     override async getViewMoreItems(homepageSectionId: string, metadata: any): Promise<PagedResults> {
         const page = metadata?.page ?? 1
-        
+
         let url: string
         if (homepageSectionId === 'latest_update') {
             url = `${WEBSITE_BASE}/latest/?the_page=${page}`
@@ -247,9 +282,10 @@ export class Kiryuu extends Source {
         }
 
         const request = createRequestObject({ url })
-        const response = await this.requestManager.schedule(request, 1)
-        const results = parseMangaList(response.data as string)
-        const hasMore = results.length >= 12
+        const response = await scheduleWithRetry(this.requestManager, request)
+        const html = String(response.data ?? '')
+        const results = parseMangaList(html)
+        const hasMore = results.length > 0 && html.includes(`the_page=${page + 1}`)
 
         return App.createPagedResults({
             results,
