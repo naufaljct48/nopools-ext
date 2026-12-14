@@ -26,8 +26,7 @@ import {
 
 const PAGE_SIZE = 24
 
-const getIncludedTagsByPrefix = (query: SearchRequest, prefix: string): string[] => {
-    const tags = (query as any)?.includedTags as Array<{ id: string }> | undefined
+const getTagsByPrefix = (tags: Array<{ id: string }> | undefined, prefix: string): string[] => {
     if (!Array.isArray(tags)) return []
 
     const results: string[] = []
@@ -39,7 +38,7 @@ const getIncludedTagsByPrefix = (query: SearchRequest, prefix: string): string[]
 }
 
 export const IkiruInfo: SourceInfo = {
-    version: '3.0.0',
+    version: '3.0.1',
     name: 'Ikiru',
     icon: 'icon.png',
     author: 'NaufalJCT48',
@@ -86,7 +85,7 @@ export class Ikiru extends Source {
             const req = createRequestObject({ url: PORTAL_URL, headers: { 'Accept': 'text/html,*/*' } }, this.activeBase)
             const res = await this.requestManager.schedule(req, 1)
             const html = String(res.data ?? '')
-            const match = html.match(/https?:\/\/[a-z0-9.-]*ikiru\.wtf/i)
+            const match = html.match(/https?:\/\/(?:[a-z0-9-]+\.)?ikiru\.(?:ws|wtf)/i)
             return match ? match[0].replace(/\/+$/, '') : null
         } catch {
             return null
@@ -101,7 +100,7 @@ export class Ikiru extends Source {
                 throw new Error(`CLOUDFLARE BYPASS ERROR:\nPlease go to the homepage of <${base}> and press the cloud icon.`)
             }
             const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
-            if (parsed && parsed.success === false) {
+            if (parsed && (parsed.success === false || parsed.error === true)) {
                 throw new Error(`Ikiru API error: ${parsed.message ?? 'request failed'}`)
             }
             return parsed
@@ -124,36 +123,26 @@ export class Ikiru extends Source {
     }
 
     override async getMangaDetails(mangaId: string): Promise<SourceManga> {
-        const json = await this.apiGet(`/api/public/manga/${encodeURIComponent(mangaId)}`)
+        const json = await this.apiGet(`/api/v1/series/${encodeURIComponent(mangaId)}`)
         return parseMangaDetails(json?.data ?? {}, mangaId, this.activeBase)
     }
 
     override async getChapters(mangaId: string): Promise<Chapter[]> {
-        const allChapters: any[] = []
-        let page = 1
-        const maxPages = 30
-
-        while (page <= maxPages) {
-            const json = await this.apiGet(`/api/public/manga/${encodeURIComponent(mangaId)}/chapter?page=${page}&limit=100`)
-            const batch = Array.isArray(json?.data?.chapters) ? json.data.chapters : []
-            allChapters.push(...batch)
-            if (!json?.data?.hasMore || batch.length === 0) break
-            page++
-        }
-
-        return parseChapterList(allChapters, mangaId)
+        const json = await this.apiGet(`/api/v1/series/${encodeURIComponent(mangaId)}`)
+        const chapters = Array.isArray(json?.data?.chapters) ? json.data.chapters : []
+        return parseChapterList(chapters, mangaId)
     }
 
     override async getChapterDetails(mangaId: string, chapterId: string): Promise<ChapterDetails> {
-        const json = await this.apiGet(`/api/public/chapter/${encodeURIComponent(chapterId)}?mangaSlug=${encodeURIComponent(mangaId)}`)
+        const json = await this.apiGet(`/api/v1/series/${encodeURIComponent(mangaId)}/chapters/${encodeURIComponent(chapterId)}`)
         return parseChapterDetails(json?.data ?? {}, mangaId, chapterId, this.activeBase)
     }
 
     override async getHomePageSections(sectionCallback: (section: HomeSection) => void): Promise<void> {
         const sections: Array<{ path: string, extract: (json: any) => any[], section: HomeSection }> = [
             {
-                path: '/api/public/manga/featured',
-                extract: (j) => Array.isArray(j?.data) ? j.data : [],
+                path: '/api/v1/settings/homepage',
+                extract: (j) => Array.isArray(j?.data?.editorChoice) ? j.data.editorChoice : [],
                 section: App.createHomeSection({
                     id: 'featured',
                     title: 'Featured',
@@ -162,7 +151,7 @@ export class Ikiru extends Source {
                 })
             },
             {
-                path: `/api/public/manga/updated?page=1&limit=${PAGE_SIZE}`,
+                path: `/api/v1/series?page=1&limit=${PAGE_SIZE}&sort=latest`,
                 extract: (j) => Array.isArray(j?.data) ? j.data : [],
                 section: App.createHomeSection({
                     id: 'latest_update',
@@ -172,8 +161,8 @@ export class Ikiru extends Source {
                 })
             },
             {
-                path: `/api/public/manga/project?page=1&limit=${PAGE_SIZE}`,
-                extract: (j) => Array.isArray(j?.data?.project) ? j.data.project : [],
+                path: `/api/v1/series?page=1&limit=${PAGE_SIZE}&isProject=true&sort=latest`,
+                extract: (j) => Array.isArray(j?.data) ? j.data : [],
                 section: App.createHomeSection({
                     id: 'project',
                     title: 'Project',
@@ -182,7 +171,7 @@ export class Ikiru extends Source {
                 })
             },
             {
-                path: `/api/public/manga/new?page=1&limit=${PAGE_SIZE}`,
+                path: `/api/v1/series?page=1&limit=${PAGE_SIZE}&sort=added`,
                 extract: (j) => Array.isArray(j?.data) ? j.data : [],
                 section: App.createHomeSection({
                     id: 'new_titles',
@@ -206,41 +195,36 @@ export class Ikiru extends Source {
     }
 
     override async getSearchTags(): Promise<TagSection[]> {
-        const json = await this.apiGet('/api/user/genres')
-        const allGenres = Array.isArray(json?.data?.allGenres) ? json.data.allGenres : []
+        const json = await this.apiGet('/api/v1/genres')
+        const allGenres = Array.isArray(json?.data) ? json.data : []
         return parseSearchTags(allGenres)
     }
 
     override async getSearchResults(query: SearchRequest, metadata: any): Promise<PagedResults> {
         const page = Number(metadata?.page ?? 1)
         const searchTerm = query.title?.trim() ?? ''
-        const genres = getIncludedTagsByPrefix(query, 'genre:')
-        const types = getIncludedTagsByPrefix(query, 'type:')
-        const statuses = getIncludedTagsByPrefix(query, 'status:')
+        const includedTags = (query as any)?.includedTags as Array<{ id: string }> | undefined
+        const excludedTags = (query as any)?.excludedTags as Array<{ id: string }> | undefined
+        const genres = getTagsByPrefix(includedTags, 'genre:')
+        const excludedGenres = getTagsByPrefix(excludedTags, 'genre:')
+        const types = getTagsByPrefix(includedTags, 'type:')
+        const statuses = getTagsByPrefix(includedTags, 'status:')
 
-        // `/api/public/library/search` ignores queries shorter than 3 chars, while
-        // `/api/public/manga/search?q=` supports 1-2 character queries
-        if (searchTerm && searchTerm.length < 3 && !genres.length && !types.length && !statuses.length) {
-            const json = await this.apiGet(`/api/public/manga/search?q=${encodeURIComponent(searchTerm)}&page=${page}&limit=${PAGE_SIZE}`)
-            const rawList = Array.isArray(json?.data) ? json.data : []
-            const results = parseMangaList(rawList, this.activeBase)
-            return App.createPagedResults({
-                results,
-                metadata: rawList.length >= PAGE_SIZE ? { page: page + 1 } : undefined
-            })
-        }
-
-        const params: string[] = [`page=${page}`, `limit=${PAGE_SIZE}`]
-        if (searchTerm) params.push(`query=${encodeURIComponent(searchTerm)}`)
-        for (const g of genres) params.push(`genre=${encodeURIComponent(g)}`)
+        const params: string[] = [`page=${page}`, `limit=${PAGE_SIZE}`, 'sort=popular']
+        if (searchTerm) params.push(`q=${encodeURIComponent(searchTerm)}`)
+        if (genres.length > 0) params.push(`genre=${encodeURIComponent(genres.join(','))}`)
+        if (excludedGenres.length > 0) params.push(`exclude=${encodeURIComponent(excludedGenres.join(','))}`)
         if (types[0]) params.push(`type=${encodeURIComponent(types[0])}`)
         if (statuses[0]) params.push(`status=${encodeURIComponent(statuses[0])}`)
 
-        const json = await this.apiGet(`/api/public/library/search?${params.join('&')}`)
-        const rawList = Array.isArray(json?.data?.mangas) ? json.data.mangas : []
+        const json = await this.apiGet(`/api/v1/series?${params.join('&')}`)
+        const rawList = Array.isArray(json?.data) ? json.data : []
         const results = parseMangaList(rawList, this.activeBase)
-        const total = Number(json?.data?.total ?? 0)
-        const hasMore = total > 0 ? page * PAGE_SIZE < total : rawList.length >= PAGE_SIZE
+        const hasMore = rawList.length > 0 && (
+            typeof json?.pagination?.hasNextPage === 'boolean'
+                ? json.pagination.hasNextPage
+                : rawList.length >= PAGE_SIZE
+        )
 
         return App.createPagedResults({
             results,
@@ -250,40 +234,31 @@ export class Ikiru extends Source {
 
     override async getViewMoreItems(homepageSectionId: string, metadata: any): Promise<PagedResults> {
         const page = Number(metadata?.page ?? 1)
+        let path = ''
 
         if (homepageSectionId === 'latest_update') {
-            const json = await this.apiGet(`/api/public/library/search?page=${page}&limit=${PAGE_SIZE}`)
-            const rawList = Array.isArray(json?.data?.mangas) ? json.data.mangas : []
-            const results = parseMangaList(rawList, this.activeBase)
-            const total = Number(json?.data?.total ?? 0)
-            return App.createPagedResults({
-                results,
-                metadata: (total > 0 ? page * PAGE_SIZE < total : rawList.length >= PAGE_SIZE) ? { page: page + 1 } : undefined
-            })
+            path = `/api/v1/series?page=${page}&limit=${PAGE_SIZE}&sort=latest`
+        } else if (homepageSectionId === 'project') {
+            path = `/api/v1/series?page=${page}&limit=${PAGE_SIZE}&isProject=true&sort=latest`
+        } else if (homepageSectionId === 'new_titles') {
+            path = `/api/v1/series?page=${page}&limit=${PAGE_SIZE}&sort=added`
+        } else {
+            throw new Error(`View more not supported for section: ${homepageSectionId}`)
         }
 
-        if (homepageSectionId === 'project') {
-            const json = await this.apiGet(`/api/public/manga/project?page=${page}&limit=${PAGE_SIZE}`)
-            const rawList = Array.isArray(json?.data?.project) ? json.data.project : []
-            const results = parseMangaList(rawList, this.activeBase)
-            const total = Number(json?.data?.total ?? 0)
-            return App.createPagedResults({
-                results,
-                metadata: (total > 0 ? page * PAGE_SIZE < total : rawList.length >= PAGE_SIZE) ? { page: page + 1 } : undefined
-            })
-        }
+        const json = await this.apiGet(path)
+        const rawList = Array.isArray(json?.data) ? json.data : []
+        const results = parseMangaList(rawList, this.activeBase)
+        const hasMore = rawList.length > 0 && (
+            typeof json?.pagination?.hasNextPage === 'boolean'
+                ? json.pagination.hasNextPage
+                : rawList.length >= PAGE_SIZE
+        )
 
-        if (homepageSectionId === 'new_titles') {
-            const json = await this.apiGet(`/api/public/manga/new?page=${page}&limit=${PAGE_SIZE}`)
-            const rawList = Array.isArray(json?.data) ? json.data : []
-            const results = parseMangaList(rawList, this.activeBase)
-            return App.createPagedResults({
-                results,
-                metadata: rawList.length >= PAGE_SIZE ? { page: page + 1 } : undefined
-            })
-        }
-
-        throw new Error(`View more not supported for section: ${homepageSectionId}`)
+        return App.createPagedResults({
+            results,
+            metadata: hasMore ? { page: page + 1 } : undefined
+        })
     }
 
     override async getCloudflareBypassRequestAsync(): Promise<Request> {
@@ -299,6 +274,6 @@ export class Ikiru extends Source {
     }
 
     override getMangaShareUrl(mangaId: string): string {
-        return `${this.activeBase}/manga/${mangaId}`
+        return `${this.activeBase}/series/${encodeURIComponent(mangaId)}`
     }
 }

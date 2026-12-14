@@ -1,7 +1,8 @@
 import { Request } from '@paperback/types'
+import { decode as decodeHTMLEntity } from 'html-entities'
 
-export const WEBSITE_BASE = 'https://11.ikiru.wtf'
-export const PORTAL_URL = 'https://ikiru.id/'
+export const WEBSITE_BASE = 'https://v1.ikiru.ws'
+export const PORTAL_URL = 'https://ikiru.to/'
 
 export const createRequestObject = (requestObj: any, baseUrl: string = WEBSITE_BASE): Request => {
     const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test((requestObj.url || '').split('?')[0] ?? '')
@@ -41,17 +42,13 @@ export const normalizeUrl = (url: string, baseUrl: string = WEBSITE_BASE): strin
 
 export const stripHtml = (raw: string): string => {
     if (!raw) return ''
-    return raw
+    const cleaned = raw
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
         .replace(/<(p|div|li|h[1-6])(?:\s[^>]*)?>/gi, '')
         .replace(/<[^>]+>/g, '')
-        .replace(/&nbsp;/g, ' ')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#0?39;|&apos;/g, "'")
+    return decodeHTMLEntity(cleaned)
+        .replace(/\u00a0/g, ' ')
         .replace(/\n{3,}/g, '\n\n')
         .trim()
 }
@@ -72,6 +69,10 @@ export const parseStatus = (status: string): string => {
 
 export const parseDate = (dateStr: string): Date => {
     if (!dateStr) return new Date()
-    const d = new Date(dateStr)
+    const normalized = String(dateStr)
+        .trim()
+        .replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/, '$1T$2')
+        .replace(/([+-]\d{2})$/, '$1:00')
+    const d = new Date(normalized)
     return isNaN(d.getTime()) ? new Date() : d
 }

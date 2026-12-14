@@ -25,16 +25,18 @@ export const parseMangaList = (items: any[], baseUrl: string = WEBSITE_BASE): Pa
         if (!slug || !title || seen[slug]) continue
         seen[slug] = true
 
-        const image = normalizeUrl(item.featuredImage || item.cover || '', baseUrl)
+        const image = normalizeUrl(item.coverUrl || item.img || item.thumb || item.featuredImage || item.cover || '', baseUrl)
 
         const parts: string[] = []
-        const latestCh = item.latestChapter?.number ?? item.lastChapter?.number ?? item.chapter?.[0]?.number ?? item.chapters?.[0]?.number
+        const latestCh = (typeof item.latestChapter === 'object' && item.latestChapter !== null)
+            ? item.latestChapter.number
+            : (item.latestChapter ?? item.chap ?? item.lastChapter?.number ?? item.chapters?.[0]?.n ?? item.chapters?.[0]?.number ?? item.chapter?.[0]?.number)
         if (latestCh !== undefined && latestCh !== null && latestCh !== '') {
             parts.push(`Ch. ${latestCh}`)
         } else if (item.chaptersCount) {
             parts.push(`${item.chaptersCount} Ch`)
         }
-        const score = Number(raw?.score ?? item.metadata?.score ?? 0)
+        const score = Number(item.rating ?? raw?.score ?? item.metadata?.score ?? 0)
         if (score > 0) parts.push(`★ ${score}`)
 
         results.push(App.createPartialSourceManga({
@@ -52,42 +54,73 @@ export const parseMangaDetails = (data: any, mangaId: string, baseUrl: string = 
     const meta = data?.metadata ?? {}
     const titles: string[] = []
     if (data?.title) titles.push(String(data.title).trim())
-    if (Array.isArray(meta.alternateTitles)) {
-        for (const alt of meta.alternateTitles) {
-            const clean = String(alt ?? '').trim()
-            if (clean && !titles.includes(clean)) titles.push(clean)
-        }
+    const altList = Array.isArray(data?.altTitles) ? data.altTitles : (Array.isArray(meta.alternateTitles) ? meta.alternateTitles : [])
+    for (const alt of altList) {
+        const clean = String(alt ?? '').trim()
+        if (clean && !titles.includes(clean)) titles.push(clean)
     }
     if (titles.length === 0) titles.push(mangaId)
 
-    const authors = (Array.isArray(meta.author) ? meta.author : [])
+    const creators = Array.isArray(data?.creators) ? data.creators : []
+    const creatorAuthors = creators
+        .filter((c: any) => String(c?.role ?? '').toLowerCase() === 'author')
+        .map((c: any) => String(c?.name ?? '').trim())
+        .filter((x: string) => x.length > 0)
+    const creatorArtists = creators
+        .filter((c: any) => String(c?.role ?? '').toLowerCase() === 'artist')
+        .map((c: any) => String(c?.name ?? '').trim())
+        .filter((x: string) => x.length > 0)
+
+    const metaAuthors = (Array.isArray(meta.author) ? meta.author : [])
         .map((a: any) => String(a?.name ?? '').trim())
         .filter((x: string) => x.length > 0)
-    const artists = (Array.isArray(meta.artist) ? meta.artist : [])
+    const metaArtists = (Array.isArray(meta.artist) ? meta.artist : [])
         .map((a: any) => String(a?.name ?? '').trim())
         .filter((x: string) => x.length > 0)
 
-    const author = authors.length ? authors.join(', ') : 'Unknown'
-    const artist = artists.length ? artists.join(', ') : author
+    const authorStr = typeof data?.author === 'string' ? data.author.trim() : ''
+    const artistStr = typeof data?.artist === 'string' ? data.artist.trim() : ''
+    const author = authorStr || (creatorAuthors.length ? creatorAuthors.join(', ') : (metaAuthors.length ? metaAuthors.join(', ') : 'Unknown'))
+    const artist = artistStr || (creatorArtists.length ? creatorArtists.join(', ') : (metaArtists.length ? metaArtists.join(', ') : author))
 
-    const genresRaw = Array.isArray(meta.genre) ? meta.genre : (Array.isArray(data?.genre) ? data.genre : [])
-    const genreTags: Tag[] = genresRaw
-        .map((g: any) => ({
-            id: g?.id ? `genre:${g.id}` : `genre:${g?.slug ?? ''}`,
-            label: String(g?.name ?? '').trim()
-        }))
-        .filter((t: Tag) => t.id !== 'genre:' && t.label.length > 0)
-        .map((t: Tag) => App.createTag(t))
+    const genreTags: Tag[] = []
+    const seenGenres: Record<string, boolean> = {}
+    const genreObjs = Array.isArray(data?.genreObjects)
+        ? data.genreObjects
+        : (Array.isArray(data?.genreList)
+            ? data.genreList
+            : (Array.isArray(meta.genre) ? meta.genre : (Array.isArray(data?.genre) ? data.genre : [])))
+
+    for (const g of genreObjs) {
+        const label = String(g?.name ?? '').trim()
+        const slug = String(g?.slug ?? '').trim() || label
+        const id = slug ? `genre:${slug}` : ''
+        if (!id || !label || seenGenres[id]) continue
+        seenGenres[id] = true
+        genreTags.push(App.createTag({ id, label }))
+    }
+
+    if (genreTags.length === 0) {
+        const genreStrings = Array.isArray(data?.genres) ? data.genres : (Array.isArray(data?.genreNames) ? data.genreNames : [])
+        for (const g of genreStrings) {
+            const label = String(g ?? '').trim()
+            if (!label) continue
+            const id = `genre:${label.toLowerCase().replace(/\s+/g, '-')}`
+            if (seenGenres[id]) continue
+            seenGenres[id] = true
+            genreTags.push(App.createTag({ id, label }))
+        }
+    }
 
     return App.createSourceManga({
         id: mangaId,
         mangaInfo: App.createMangaInfo({
             titles,
-            image: normalizeUrl(data?.featuredImage || data?.cover || '', baseUrl),
+            image: normalizeUrl(data?.coverUrl || data?.img || data?.thumb || data?.featuredImage || data?.cover || '', baseUrl),
             status: parseStatus(data?.status),
             author,
             artist,
-            desc: stripHtml(data?.description ?? ''),
+            desc: stripHtml(data?.synopsis ?? data?.description ?? ''),
             tags: [
                 App.createTagSection({
                     id: 'genres',
@@ -105,10 +138,10 @@ export const parseChapterList = (chaptersRaw: any[], mangaId: string): Chapter[]
     let sortingIndex = 0
 
     for (const ch of chaptersRaw ?? []) {
-        const num = ch?.number
+        const num = ch?.chapterNumber ?? ch?.number
         if (num === undefined || num === null || num === '') continue
-        const id = String(num)
-        if (seen[id]) continue
+        const id = String(num).trim()
+        if (!id || seen[id]) continue
         seen[id] = true
 
         const chapNum = parseFloat(id)
@@ -116,7 +149,7 @@ export const parseChapterList = (chaptersRaw: any[], mangaId: string): Chapter[]
             id,
             chapNum: isNaN(chapNum) ? 0 : chapNum,
             name: String(ch?.title ?? '').trim() || `Chapter ${id}`,
-            time: parseDate(ch?.createdAt || ch?.updatedAt || ''),
+            time: parseDate(ch?.publishedAt || ch?.createdAt || ch?.updatedAt || ''),
             langCode: '🇮🇩',
             volume: 0,
             group: '',
@@ -132,11 +165,13 @@ export const parseChapterList = (chaptersRaw: any[], mangaId: string): Chapter[]
 }
 
 export const parseChapterDetails = (data: any, mangaId: string, chapterId: string, baseUrl: string = WEBSITE_BASE): ChapterDetails => {
-    const medias = Array.isArray(data?.medias) ? data.medias.slice() : []
-    medias.sort((a: any, b: any) => Number(a?.pageNumber ?? 0) - Number(b?.pageNumber ?? 0))
+    const rawPages = Array.isArray(data?.pages)
+        ? data.pages.slice()
+        : (Array.isArray(data?.medias) ? data.medias.slice() : [])
+    rawPages.sort((a: any, b: any) => Number(a?.pageNumber ?? 0) - Number(b?.pageNumber ?? 0))
 
-    const pages: string[] = medias
-        .map((m: any) => normalizeUrl(m?.filePath || m?.url || '', baseUrl))
+    const pages: string[] = rawPages
+        .map((m: any) => normalizeUrl(m?.imageUrl || m?.filePath || m?.url || '', baseUrl))
         .filter((p: string) => p.length > 0)
 
     if (pages.length === 0) {
@@ -152,10 +187,15 @@ export const parseChapterDetails = (data: any, mangaId: string, chapterId: strin
 
 export const parseSearchTags = (allGenres: any[]): TagSection[] => {
     const genreTags: Tag[] = (allGenres ?? [])
-        .map((g: any) => ({
-            id: g?.id ? `genre:${g.id}` : '',
-            label: String(g?.name ?? '').trim()
-        }))
+        .filter((g: any) => g?.seriesCount === undefined || Number(g.seriesCount) > 0)
+        .map((g: any) => {
+            const label = String(g?.name ?? '').trim()
+            const slug = String(g?.slug ?? '').trim() || label
+            return {
+                id: slug ? `genre:${slug}` : '',
+                label
+            }
+        })
         .filter((t: Tag) => t.id.length > 0 && t.label.length > 0)
         .sort((a: Tag, b: Tag) => a.label.localeCompare(b.label))
         .map((t: Tag) => App.createTag(t))
@@ -173,9 +213,9 @@ export const parseSearchTags = (allGenres: any[]): TagSection[] => {
         id: 'type',
         label: 'Type',
         tags: [
-            { id: 'type:MANGA', label: 'Manga' },
-            { id: 'type:MANHWA', label: 'Manhwa' },
-            { id: 'type:MANHUA', label: 'Manhua' }
+            { id: 'type:Manga', label: 'Manga' },
+            { id: 'type:Manhwa', label: 'Manhwa' },
+            { id: 'type:Manhua', label: 'Manhua' }
         ].map(t => App.createTag(t))
     }))
 
@@ -183,9 +223,9 @@ export const parseSearchTags = (allGenres: any[]): TagSection[] => {
         id: 'status',
         label: 'Status',
         tags: [
-            { id: 'status:ONGOING', label: 'Ongoing' },
-            { id: 'status:COMPLETED', label: 'Completed' },
-            { id: 'status:HIATUS', label: 'Hiatus' }
+            { id: 'status:Ongoing', label: 'Ongoing' },
+            { id: 'status:Completed', label: 'Completed' },
+            { id: 'status:Hiatus', label: 'Hiatus' }
         ].map(t => App.createTag(t))
     }))
 
