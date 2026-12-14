@@ -23,10 +23,10 @@ import {
     DEFAULT_UNLOCK_PAGES_ACTION,
     FALLBACK_BASES,
     isPresignExpired,
+    isPresignHost,
     parseFlightPayload,
     parseFlightResult,
-    PORTAL_URL,
-    PRESIGN_HOST
+    PORTAL_URLS
 } from './VoratoonHelper'
 import {
     parseChapterDetails,
@@ -39,7 +39,7 @@ import {
 const PAGE_SIZE = 24
 
 export const VoratoonInfo: SourceInfo = {
-    version: '1.1.0',
+    version: '1.1.1',
     name: 'Voratoon',
     icon: 'icon.png',
     author: 'NaufalJCT48',
@@ -65,6 +65,14 @@ const getTagValues = (query: SearchRequest, prefix: string): string[] => {
     return values
 }
 
+const assertValidId = (value: string | null | undefined, label: string): string => {
+    const cleaned = String(value ?? '').trim()
+    if (!cleaned || cleaned === 'null' || cleaned === 'undefined') {
+        throw new Error(`Voratoon error: invalid or missing ${label}`)
+    }
+    return cleaned
+}
+
 export class Voratoon extends Source {
     private activeBase: string = BASE_URL
     private actionId: string = DEFAULT_RUN_API_ACTION
@@ -75,7 +83,7 @@ export class Voratoon extends Source {
         requestTimeout: 15000,
         interceptor: {
             interceptRequest: async (request: Request): Promise<Request> => {
-                if (request.url.includes(PRESIGN_HOST) && isPresignExpired(request.url)) {
+                if (isPresignHost(request.url) && isPresignExpired(request.url)) {
                     try {
                         const slug = request.url.match(/\/series\/([^/]+)\//)?.[1]
                         if (slug) {
@@ -90,6 +98,8 @@ export class Voratoon extends Source {
 
                 // Covers are presigned S3 links, so the extension check must ignore the query string
                 const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test(request.url.split('?')[0] ?? '')
+                // Match Origin/Referer to the target host so Next.js Server Action CSRF checks pass during domain failover
+                const reqOrigin = request.url.match(/^https?:\/\/[^/]+/i)?.[0] ?? this.activeBase
 
                 request.headers = isImage ? {
                     ...(request.headers ?? {}),
@@ -97,8 +107,8 @@ export class Voratoon extends Source {
                     'Referer': `${this.activeBase}/`
                 } : {
                     ...(request.headers ?? {}),
-                    'Origin': this.activeBase,
-                    'Referer': `${this.activeBase}/`,
+                    'Origin': reqOrigin,
+                    'Referer': `${reqOrigin}/`,
                     'Sec-GPC': '1'
                 }
                 return request
@@ -110,29 +120,35 @@ export class Voratoon extends Source {
     })
 
     private async discoverPortalDomains(): Promise<string[]> {
-        try {
-            const response = await this.requestManager.schedule(createRequestObject({
-                url: PORTAL_URL,
-                method: 'GET',
-                headers: { 'Accept': 'text/html,*/*' }
-            }, this.activeBase), 1)
-            const html = String(response.data ?? '')
-            const matches = html.match(/https?:\/\/[a-z0-9.-]*voratoon\.[a-z]+/gi) ?? []
-            const domains: string[] = []
-            for (const m of matches) {
-                const clean = m.replace(/\/+$/, '')
-                if (!/voratoon\.id$/i.test(clean) && !domains.includes(clean)) domains.push(clean)
+        const domains: string[] = []
+        for (const portalUrl of PORTAL_URLS) {
+            try {
+                const response = await this.requestManager.schedule(createRequestObject({
+                    url: portalUrl,
+                    method: 'GET',
+                    headers: { 'Accept': 'text/html,*/*' }
+                }, portalUrl.replace(/\/+$/, '')), 1)
+                const html = String(response.data ?? '')
+                const matches = html.match(/https?:\/\/[a-z0-9.-]*voratoon\.[a-z]+/gi) ?? []
+                for (const m of matches) {
+                    const clean = m.replace(/\/+$/, '')
+                    if (/^https?:\/\/voratoon\.(id|me)$/i.test(clean)) continue
+                    if (/^https?:\/\/(api|cdn|cvr)\./i.test(clean)) continue
+                    if (!domains.includes(clean)) domains.push(clean)
+                }
+                if (domains.length > 0) break
+            } catch {
+                // Try next portal URL
             }
-            return domains
-        } catch {
-            return []
         }
+        return domains
     }
 
-    private async refreshActionIdForBase(base: string): Promise<string | null> {
+    private async refreshActionIdForBase(base: string, pageUrl?: string, actionName: string = 'runApiCalls'): Promise<string | null> {
         try {
+            const targetUrl = pageUrl ?? `${base}/`
             const homeRes = await this.requestManager.schedule(createRequestObject({
-                url: `${base}/`,
+                url: targetUrl,
                 method: 'GET',
                 headers: { 'Accept': 'text/html,*/*' }
             }, base), 1)
@@ -140,6 +156,7 @@ export class Voratoon extends Source {
             const html = String(homeRes.data ?? '')
             const chunks = html.match(/\/_next\/static\/chunks\/[^"'<> ]+\.js/g) ?? []
             const seen: Record<string, boolean> = {}
+            const pattern = new RegExp(`createServerReference\\)?\\(["']([0-9a-f]{32,})["'][^)]{0,200}["']${actionName}["']`)
             for (const chunk of chunks) {
                 if (seen[chunk]) continue
                 seen[chunk] = true
@@ -151,7 +168,7 @@ export class Voratoon extends Source {
                     headers: { 'Accept': '*/*' }
                 }, base), 1)
                 const js = String(chunkRes.data ?? '')
-                const m = js.match(/createServerReference\)\("([0-9a-f]{32,})"[^)]*"runApiCalls"/)
+                const m = js.match(pattern)
                 if (m?.[1]) return m[1]
             }
         } catch {
@@ -231,45 +248,59 @@ export class Voratoon extends Source {
     }
 
     override async getMangaDetails(mangaId: string): Promise<SourceManga> {
-        const data = await this.apiGet(`/series/${mangaId}`, { includeMeta: true })
-        return parseMangaDetails(data.data, mangaId)
+        const safeMangaId = assertValidId(mangaId, 'mangaId')
+        const data = await this.apiGet(`/series/${safeMangaId}`, { includeMeta: true })
+        return parseMangaDetails(data.data, safeMangaId)
     }
 
     override async getChapters(mangaId: string): Promise<Chapter[]> {
-        const data = await this.apiGet(`/series/${mangaId}/chapters`)
-        return parseChapterList(data.data, mangaId)
+        const safeMangaId = assertValidId(mangaId, 'mangaId')
+        const data = await this.apiGet(`/series/${safeMangaId}/chapters`)
+        return parseChapterList(data.data, safeMangaId)
     }
 
     override async getChapterDetails(mangaId: string, chapterId: string): Promise<ChapterDetails> {
+        const safeMangaId = assertValidId(mangaId, 'mangaId')
+        const safeChapterId = assertValidId(chapterId, 'chapterId')
         // chapterId is the chapter index, which is what the endpoint takes
-        const data = await this.apiGet(`/series/${mangaId}/chapters/${chapterId}`)
+        const data = await this.apiGet(`/series/${safeMangaId}/chapters/${safeChapterId}`)
         const chapterData = data?.data
         const existingImages = chapterData?.data?.images
         if (Array.isArray(existingImages) && existingImages.length > 0) {
-            return parseChapterDetails(chapterData, mangaId, chapterId)
+            return parseChapterDetails(chapterData, safeMangaId, safeChapterId)
         }
 
-        // Voratoon now issues a `pagesTicket` unlocked via the `unlockChapterPages` Server Action
+        // Voratoon may issue a `pagesTicket` unlocked via the `unlockChapterPages` Server Action
         const ticket = chapterData?.pagesTicket
         if (typeof ticket === 'string' && ticket.length > 0) {
-            const response = await this.requestManager.schedule(createRequestObject({
-                url: `${this.activeBase}/series/${mangaId}/chapter/${chapterId}`,
+            const chapterUrl = `${this.activeBase}/series/${safeMangaId}/chapter/${safeChapterId}`
+            const callUnlock = async (actionId: string) => this.requestManager.schedule(createRequestObject({
+                url: chapterUrl,
                 method: 'POST',
                 headers: {
                     'Accept': 'text/x-component',
                     'Content-Type': 'text/plain;charset=UTF-8',
-                    'Next-Action': this.unlockActionId
+                    'Next-Action': actionId
                 },
                 data: JSON.stringify([ticket])
             }, this.activeBase), 1)
 
+            let response = await callUnlock(this.unlockActionId)
+            if (response.status !== 200 && response.status !== 403 && response.status !== 503) {
+                const freshUnlock = await this.refreshActionIdForBase(this.activeBase, chapterUrl, 'unlockChapterPages')
+                if (freshUnlock && freshUnlock !== this.unlockActionId) {
+                    this.unlockActionId = freshUnlock
+                    response = await callUnlock(freshUnlock)
+                }
+            }
+
             if (response.status === 403 || response.status === 503) {
-                throw new Error(`CLOUDFLARE BYPASS ERROR:\nPlease go to <${this.activeBase}/series/${mangaId}/chapter/${chapterId}> and complete the verification.`)
+                throw new Error(`CLOUDFLARE BYPASS ERROR:\nPlease go to <${chapterUrl}> and complete the verification.`)
             }
 
             const unlocked = parseFlightPayload(String(response.data ?? ''))
             if (unlocked?.ok && Array.isArray(unlocked.images) && unlocked.images.length > 0) {
-                return parseChapterDetails({ data: { images: unlocked.images } }, mangaId, chapterId)
+                return parseChapterDetails({ data: { images: unlocked.images } }, safeMangaId, safeChapterId)
             }
             if (unlocked?.reason === 'challenge') {
                 throw new Error(`CLOUDFLARE BYPASS ERROR:\nVoratoon requires Turnstile verification to read chapters. Open <${this.activeBase}> via the cloud icon, solve verification on any chapter, then retry.`)
@@ -277,7 +308,7 @@ export class Voratoon extends Source {
             throw new Error(`Voratoon unlockChapterPages error: ${unlocked?.message ?? 'unknown response'}`)
         }
 
-        return parseChapterDetails(chapterData, mangaId, chapterId)
+        return parseChapterDetails(chapterData, safeMangaId, safeChapterId)
     }
 
     override async getHomePageSections(sectionCallback: (section: HomeSection) => void): Promise<void> {
@@ -435,6 +466,10 @@ export class Voratoon extends Source {
     }
 
     override getMangaShareUrl(mangaId: string): string {
-        return `${this.activeBase}/series/${mangaId}`
+        const cleaned = String(mangaId ?? '').trim()
+        if (!cleaned || cleaned === 'null' || cleaned === 'undefined') {
+            return `${this.activeBase}/`
+        }
+        return `${this.activeBase}/series/${cleaned}`
     }
 }

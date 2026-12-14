@@ -1,18 +1,23 @@
 import { Request } from '@paperback/types'
 
-export const BASE_URL = 'https://13.voratoon.com'
+export const BASE_URL = 'https://14.voratoon.com'
 export const FALLBACK_BASES = [
-    'https://13.voratoon.com',
+    'https://14.voratoon.com',
     'https://voratoon.co'
 ]
-export const PORTAL_URL = 'https://voratoon.id/'
+export const PORTAL_URL = 'https://voratoon.me/'
+export const PORTAL_URLS = [
+    'https://voratoon.me/',
+    'https://voratoon.id/'
+]
 
 // Next.js Server Action hashes (auto-refreshed from chunks if rotated)
-export const DEFAULT_RUN_API_ACTION = '405a35a66edd5e9e3fa2d903049435d5a3f9aaad0b'
+export const DEFAULT_RUN_API_ACTION = '40c8a8edbcb0200dcadd89e7bc96684b7a5153e8ab'
 export const DEFAULT_UNLOCK_PAGES_ACTION = '603e8cd8a82ce1bd958c99197d5816de779f853c41'
 
-// Covers are presigned S3 links on this host; page images live on cdn.voratoon.com unsigned
-export const PRESIGN_HOST = 'cvr.voratoon.id'
+// Covers are presigned S3 links on cvr.voratoon.*; page images live on cdn.voratoon.com unsigned
+export const PRESIGN_HOST = 'cvr.voratoon.me'
+export const isPresignHost = (url: string): boolean => /:\/\/cvr\.voratoon\.[a-z]+/i.test(url)
 
 export const createRequestObject = (requestObj: any, baseUrl: string = BASE_URL): Request => {
     const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test((requestObj.url || '').split('?')[0] ?? '')
@@ -84,6 +89,29 @@ export const isPresignExpired = (url: string): boolean => {
     return Date.now() >= expiresAt - 60 * 1000
 }
 
+// Advance char index in a UTF-16 JS string until `byteLen` UTF-8 bytes are consumed (iOS-safe, no Buffer)
+const sliceUtf8Bytes = (str: string, start: number, byteLen: number): { text: string, end: number } => {
+    let bytes = 0
+    let i = start
+    while (i < str.length && bytes < byteLen) {
+        const code = str.charCodeAt(i)
+        if (code < 0x80) {
+            bytes += 1
+            i += 1
+        } else if (code < 0x800) {
+            bytes += 2
+            i += 1
+        } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
+            bytes += 4
+            i += 2
+        } else {
+            bytes += 3
+            i += 1
+        }
+    }
+    return { text: str.slice(start, i), end: i }
+}
+
 // Parse Next.js Server Action Flight response, resolving `<id>:T<hexLen>,<text>` refs (`"$2"`)
 export const parseFlightPayload = (raw: string): any => {
     const text = String(raw ?? '')
@@ -98,15 +126,16 @@ export const parseFlightPayload = (raw: string): any => {
         const after = colon + 1
         if (after >= text.length) break
 
-        // Flight large text chunk: `<id>:T<hexByteLen>,<utf8 text>` (ASCII base64url tickets match char len)
+        // Flight large text chunk: `<id>:T<hexByteLen>,<utf8 text>`
         if (text[after] === 'T') {
             const comma = text.indexOf(',', after + 1)
             if (comma < 0) break
             const hexLen = parseInt(text.slice(after + 1, comma), 16)
             if (!isNaN(hexLen) && hexLen >= 0) {
                 const start = comma + 1
-                textRefs[`$${id}`] = text.slice(start, start + hexLen)
-                pos = start + hexLen
+                const sliced = sliceUtf8Bytes(text, start, hexLen)
+                textRefs[`$${id}`] = sliced.text
+                pos = sliced.end
                 if (text[pos] === '\n') pos++
                 continue
             }
