@@ -730,7 +730,7 @@ var _Sources = (() => {
   var import_types = __toESM(require_lib());
 
   // src/Kiryuu/KiryuuHelper.ts
-  var WEBSITE_BASE = "https://v7.kiryuu.to";
+  var WEBSITE_BASE = "https://v8.kiryuu.to";
   var createRequestObject = (requestObj) => {
     const isImage = /\.(png|jpe?g|webp|gif)$/i.test(requestObj.url || "");
     const headers = {
@@ -757,7 +757,7 @@ var _Sources = (() => {
     return `${baseUrl}/${url}`;
   };
   var decodeHTMLEntity = (str) => {
-    return str.replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(parseInt(dec))).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x27;/g, "'").replace(/&#x2F;/g, "/");
+    return str.replace(/&#x([0-9a-f]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16))).replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(parseInt(dec, 10))).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&hellip;/g, "\u2026").replace(/&mdash;/g, "\u2014").replace(/&ndash;/g, "\u2013").replace(/&lsquo;/g, "\u2018").replace(/&rsquo;/g, "\u2019").replace(/&ldquo;/g, "\u201C").replace(/&rdquo;/g, "\u201D");
   };
   var convertTime = (timeStr) => {
     timeStr = timeStr.toLowerCase().trim();
@@ -834,14 +834,27 @@ var _Sources = (() => {
     let image = extractText(html, /itemprop=["']image["'][^>]*>[\s\S]*?<img[^>]*src=["']([^"']+)["']/i);
     if (!image) image = extractText(html, /<img[^>]*src=["']([^"']+)["'][^>]*class=["'][^"']*wp-post-image/i);
     if (!image) image = extractText(html, /<img[^>]*class=["'][^"']*wp-post-image[^"']*["'][^>]*src=["']([^"']+)["']/i);
-    const lowerHtml = html.toLowerCase();
     let status = "Unknown";
-    if (lowerHtml.includes("ongoing")) status = "Ongoing";
-    else if (lowerHtml.includes("completed")) status = "Completed";
-    else if (lowerHtml.includes("hiatus")) status = "Hiatus";
+    const schemaStatus = extractText(html, /"creativeWorkStatus"\s*:\s*"([^"]+)"/i).toLowerCase();
+    if (schemaStatus.includes("ongoing")) status = "Ongoing";
+    else if (schemaStatus.includes("completed")) status = "Completed";
+    else if (schemaStatus.includes("hiatus")) status = "Hiatus";
+    else {
+      const lowerHtml = html.toLowerCase();
+      if (lowerHtml.includes("ongoing")) status = "Ongoing";
+      else if (lowerHtml.includes("completed")) status = "Completed";
+      else if (lowerHtml.includes("hiatus")) status = "Hiatus";
+    }
     let author = "Unknown";
+    let artist = "Unknown";
     const authorRow = html.match(/<h4[^>]*>[\s\S]*?(author|artist)[\s\S]*?<\/h4>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i);
     if (authorRow?.[2]) author = decodeAndClean(authorRow[2]) || "Unknown";
+    if (author === "Unknown") {
+      const schemaAuthor = decodeHTMLEntity(extractText(html, /"author"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"/i)).trim();
+      if (schemaAuthor) author = schemaAuthor;
+    }
+    const schemaArtist = decodeHTMLEntity(extractText(html, /"illustrator"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"/i)).trim();
+    artist = schemaArtist || author;
     const tags = [];
     const genreMatches = html.matchAll(/<a[^>]*itemprop=["']genre["'][^>]*href=["'][^"']*\/genre\/([^/"']+)\/?["'][^>]*>([\s\S]*?)<\/a>/gi);
     for (const match of genreMatches) {
@@ -857,8 +870,13 @@ var _Sources = (() => {
         tags: tags.map((tag) => App.createTag(tag))
       }));
     }
-    let desc = extractText(html, /<div[^>]*itemprop=["']description["'][^>]*data-show=["']true["'][^>]*>([\s\S]*?)<\/div>/i);
+    let desc = extractText(html, /<div[^>]*data-show=["']false["'][^>]*itemprop=["']description["'][^>]*>([\s\S]*?)<\/div>/i);
+    if (!desc) desc = extractText(html, /<div[^>]*itemprop=["']description["'][^>]*data-show=["']false["'][^>]*>([\s\S]*?)<\/div>/i);
+    if (!desc) desc = extractText(html, /<div[^>]*data-show=["']true["'][^>]*itemprop=["']description["'][^>]*>([\s\S]*?)<\/div>/i);
     if (!desc) desc = extractText(html, /<div[^>]*itemprop=["']description["'][^>]*>([\s\S]*?)<\/div>/i);
+    const cleanDesc = decodeHTMLEntity(
+      desc.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]*>/g, "")
+    ).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     return App.createSourceManga({
       id: mangaId,
       mangaInfo: App.createMangaInfo({
@@ -866,9 +884,9 @@ var _Sources = (() => {
         image: normalizeUrl(image),
         status,
         author,
-        artist: author,
+        artist,
         tags: tagSections,
-        desc: decodeAndClean(desc)
+        desc: cleanDesc
       })
     });
   };
@@ -1035,16 +1053,38 @@ var _Sources = (() => {
   };
 
   // src/Kiryuu/Kiryuu.ts
-  var WEBSITE_BASE2 = "https://v7.kiryuu.to";
+  var isTransientServerError = (response) => {
+    if (response.status >= 500) return true;
+    const body = String(response.data ?? "");
+    return body.includes("Error establishing a database connection") || body.includes("<title>Database Error</title>");
+  };
+  var scheduleWithRetry = async (requestManager, request, maxAttempts = 5) => {
+    let lastResponse;
+    let lastError;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await requestManager.schedule(request, 1);
+        if (!isTransientServerError(response)) return response;
+        lastResponse = response;
+        lastError = void 0;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!/status code 5\d\d/i.test(message) || attempt === maxAttempts) throw error;
+        lastError = error;
+      }
+    }
+    if (lastResponse) return lastResponse;
+    throw lastError ?? new Error(`Request failed after ${maxAttempts} attempts: ${request.url}`);
+  };
   var getSearchNonce = async (requestManager) => {
     const request = createRequestObject({
-      url: `${WEBSITE_BASE2}/wp-admin/admin-ajax.php?type=search_form&action=get_nonce`,
+      url: `${WEBSITE_BASE}/wp-admin/admin-ajax.php?type=search_form&action=get_nonce`,
       headers: {
         "hx-request": "true",
-        "referer": `${WEBSITE_BASE2}/advanced-search/`
+        "referer": `${WEBSITE_BASE}/advanced-search/`
       }
     });
-    const response = await requestManager.schedule(request, 1);
+    const response = await scheduleWithRetry(requestManager, request);
     const nonce = String(response.data ?? "").match(/name=['"]search_nonce['"]\s+value=['"]([^'"]+)['"]/)?.[1] ?? "";
     if (!nonce) throw new Error("Failed to get Kiryuu search nonce");
     return nonce;
@@ -1078,14 +1118,14 @@ var _Sources = (() => {
     return results;
   };
   var KiryuuInfo = {
-    version: "2.2.12",
+    version: "2.2.13",
     name: "Kiryuu",
     icon: "icon.png",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
     description: "Extension that pulls manga from Kiryuu",
     contentRating: import_types.ContentRating.MATURE,
-    websiteBaseURL: WEBSITE_BASE2,
+    websiteBaseURL: WEBSITE_BASE,
     sourceTags: [{ text: "Indonesian", type: import_types.BadgeColor.GREY }],
     intents: import_types.SourceIntents.MANGA_CHAPTERS | import_types.SourceIntents.HOMEPAGE_SECTIONS | import_types.SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | import_types.SourceIntents.SETTINGS_UI
   };
@@ -1102,14 +1142,14 @@ var _Sources = (() => {
               request.headers = {
                 ...request.headers ?? {},
                 "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-                "Referer": `${WEBSITE_BASE2}/`
+                "Referer": `${WEBSITE_BASE}/`
               };
             } else {
               request.headers = {
                 ...request.headers ?? {},
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Origin": WEBSITE_BASE2,
-                "Referer": `${WEBSITE_BASE2}/`,
+                "Origin": WEBSITE_BASE,
+                "Referer": `${WEBSITE_BASE}/`,
                 "Accept-Language": "en-US,en;q=0.9,id;q=0.8",
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
               };
@@ -1124,84 +1164,88 @@ var _Sources = (() => {
     }
     async getMangaDetails(mangaId) {
       const request = createRequestObject({
-        url: `${WEBSITE_BASE2}/manga/${mangaId}/`
+        url: `${WEBSITE_BASE}/manga/${mangaId}/`
       });
-      const response = await this.requestManager.schedule(request, 1);
+      const response = await scheduleWithRetry(this.requestManager, request);
       return parseMangaDetails(response.data, mangaId);
     }
     async getChapters(mangaId) {
       const detailsRequest = createRequestObject({
-        url: `${WEBSITE_BASE2}/manga/${mangaId}/`
+        url: `${WEBSITE_BASE}/manga/${mangaId}/`
       });
-      const detailsResponse = await this.requestManager.schedule(detailsRequest, 1);
-      const numericMangaId = extractMangaId(detailsResponse.data);
-      if (!numericMangaId) throw new Error(`Failed to extract manga_id from ${mangaId}`);
-      const request = createRequestObject({
-        url: `${WEBSITE_BASE2}/wp-admin/admin-ajax.php?manga_id=${numericMangaId}&page=1&action=chapter_list`,
-        headers: {
-          "hx-request": "true",
-          "referer": `${WEBSITE_BASE2}/manga/${mangaId}/`
+      const detailsResponse = await scheduleWithRetry(this.requestManager, detailsRequest);
+      const detailsHtml = String(detailsResponse.data ?? "");
+      const numericMangaId = extractMangaId(detailsHtml);
+      if (numericMangaId) {
+        const request = createRequestObject({
+          url: `${WEBSITE_BASE}/wp-admin/admin-ajax.php?manga_id=${numericMangaId}&page=1&action=chapter_list`,
+          headers: {
+            "hx-request": "true",
+            "referer": `${WEBSITE_BASE}/manga/${mangaId}/`
+          }
+        });
+        try {
+          const response = await scheduleWithRetry(this.requestManager, request);
+          const ajaxChapters = parseChapterList(String(response.data ?? ""), mangaId);
+          if (ajaxChapters.length > 0) return ajaxChapters;
+        } catch {
         }
-      });
-      const response = await this.requestManager.schedule(request, 1);
-      return parseChapterList(response.data, mangaId);
+      }
+      const inlineChapters = parseChapterList(detailsHtml, mangaId);
+      if (inlineChapters.length > 0) return inlineChapters;
+      if (!numericMangaId) throw new Error(`Failed to extract manga_id from ${mangaId}`);
+      return [];
     }
     async getChapterDetails(mangaId, chapterId) {
       const request = createRequestObject({
-        url: `${WEBSITE_BASE2}/manga/${mangaId}/${chapterId}/`
+        url: `${WEBSITE_BASE}/manga/${mangaId}/${chapterId}/`
       });
-      const response = await this.requestManager.schedule(request, 1);
+      const response = await scheduleWithRetry(this.requestManager, request);
       return parseChapterDetails(response.data, mangaId, chapterId);
     }
     async getHomePageSections(sectionCallback) {
-      const sections = [
-        {
-          request: createRequestObject({
-            url: `${WEBSITE_BASE2}/latest/`
-          }),
-          section: App.createHomeSection({
-            id: "featured",
-            title: "Featured",
-            type: import_types.HomeSectionType.featured,
-            containsMoreItems: false
-          })
-        },
-        {
-          request: createRequestObject({
-            url: `${WEBSITE_BASE2}/project/`
-          }),
-          section: App.createHomeSection({
-            id: "project_updates",
-            title: "Project Updates",
-            type: import_types.HomeSectionType.singleRowNormal,
-            containsMoreItems: true
-          })
-        },
-        {
-          request: createRequestObject({
-            url: `${WEBSITE_BASE2}/latest/`
-          }),
-          section: App.createHomeSection({
-            id: "latest_update",
-            title: "Latest Update",
-            type: import_types.HomeSectionType.singleRowNormal,
-            containsMoreItems: true
-          })
-        }
-      ];
-      for (const item of sections) {
-        sectionCallback(item.section);
-        const response = await this.requestManager.schedule(item.request, 1);
-        const parsedItems = parseMangaList(response.data);
-        item.section.items = item.section.id === "featured" ? parsedItems.slice(0, 12) : parsedItems;
-        sectionCallback(item.section);
-      }
+      const featuredSection = App.createHomeSection({
+        id: "featured",
+        title: "Featured",
+        type: import_types.HomeSectionType.featured,
+        containsMoreItems: false
+      });
+      const projectSection = App.createHomeSection({
+        id: "project_updates",
+        title: "Project Updates",
+        type: import_types.HomeSectionType.singleRowNormal,
+        containsMoreItems: true
+      });
+      const latestSection = App.createHomeSection({
+        id: "latest_update",
+        title: "Latest Update",
+        type: import_types.HomeSectionType.singleRowNormal,
+        containsMoreItems: true
+      });
+      sectionCallback(featuredSection);
+      sectionCallback(projectSection);
+      sectionCallback(latestSection);
+      const latestResponse = await scheduleWithRetry(
+        this.requestManager,
+        createRequestObject({ url: `${WEBSITE_BASE}/latest/` })
+      );
+      const latestItems = parseMangaList(latestResponse.data);
+      featuredSection.items = latestItems.slice(0, 12);
+      sectionCallback(featuredSection);
+      const projectResponse = await scheduleWithRetry(
+        this.requestManager,
+        createRequestObject({ url: `${WEBSITE_BASE}/project/` })
+      );
+      projectSection.items = parseMangaList(projectResponse.data);
+      sectionCallback(projectSection);
+      latestSection.items = latestItems;
+      sectionCallback(latestSection);
     }
     async getSearchTags() {
       const request = createRequestObject({
-        url: `${WEBSITE_BASE2}/advanced-search/`
+        url: `${WEBSITE_BASE}/advanced-search/`
       });
-      const response = await this.requestManager.schedule(request, 1);
+      const response = await scheduleWithRetry(this.requestManager, request);
       return parseSearchTags(response.data);
     }
     async getSearchResults(query, metadata) {
@@ -1212,17 +1256,17 @@ var _Sources = (() => {
       const statusList = getIncludedTagsByPrefix(query, "status:");
       const nonce = await getSearchNonce(this.requestManager);
       const request = createRequestObject({
-        url: `${WEBSITE_BASE2}/wp-admin/admin-ajax.php?action=advanced_search`,
+        url: `${WEBSITE_BASE}/wp-admin/admin-ajax.php?action=advanced_search`,
         method: "POST",
         data: createAdvancedSearchBody(nonce, page, searchTerm, genreList, typeList, statusList, "updated"),
         headers: {
           "content-type": "application/x-www-form-urlencoded",
-          "origin": WEBSITE_BASE2,
-          "referer": `${WEBSITE_BASE2}/advanced-search/`,
+          "origin": WEBSITE_BASE,
+          "referer": `${WEBSITE_BASE}/advanced-search/`,
           "x-requested-with": "XMLHttpRequest"
         }
       });
-      const response = await this.requestManager.schedule(request, 1);
+      const response = await scheduleWithRetry(this.requestManager, request);
       const results = parseMangaList(response.data);
       const hasMore = results.length >= 20;
       return App.createPagedResults({
@@ -1234,16 +1278,17 @@ var _Sources = (() => {
       const page = metadata?.page ?? 1;
       let url;
       if (homepageSectionId === "latest_update") {
-        url = `${WEBSITE_BASE2}/latest/?the_page=${page}`;
+        url = `${WEBSITE_BASE}/latest/?the_page=${page}`;
       } else if (homepageSectionId === "project_updates") {
-        url = `${WEBSITE_BASE2}/project/?the_page=${page}`;
+        url = `${WEBSITE_BASE}/project/?the_page=${page}`;
       } else {
         throw new Error(`View more not supported for section: ${homepageSectionId}`);
       }
       const request = createRequestObject({ url });
-      const response = await this.requestManager.schedule(request, 1);
-      const results = parseMangaList(response.data);
-      const hasMore = results.length >= 12;
+      const response = await scheduleWithRetry(this.requestManager, request);
+      const html = String(response.data ?? "");
+      const results = parseMangaList(html);
+      const hasMore = results.length > 0 && html.includes(`the_page=${page + 1}`);
       return App.createPagedResults({
         results,
         metadata: hasMore ? { page: page + 1 } : void 0
@@ -1251,17 +1296,17 @@ var _Sources = (() => {
     }
     async getCloudflareBypassRequestAsync() {
       return App.createRequest({
-        url: `${WEBSITE_BASE2}/`,
+        url: `${WEBSITE_BASE}/`,
         method: "GET",
         headers: {
-          "referer": `${WEBSITE_BASE2}/`,
-          "origin": `${WEBSITE_BASE2}/`,
+          "referer": `${WEBSITE_BASE}/`,
+          "origin": `${WEBSITE_BASE}/`,
           "user-agent": await this.requestManager.getDefaultUserAgent()
         }
       });
     }
     getMangaShareUrl(mangaId) {
-      return `${WEBSITE_BASE2}/manga/${mangaId}`;
+      return `${WEBSITE_BASE}/manga/${mangaId}`;
     }
   };
   return __toCommonJS(Kiryuu_exports);

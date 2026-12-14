@@ -730,15 +730,18 @@ var _Sources = (() => {
   var import_types = __toESM(require_lib());
 
   // src/Voratoon/VoratoonHelper.ts
-  var BASE_URL = "https://13.voratoon.com";
+  var BASE_URL = "https://14.voratoon.com";
   var FALLBACK_BASES = [
-    "https://13.voratoon.com",
+    "https://14.voratoon.com",
     "https://voratoon.co"
   ];
-  var PORTAL_URL = "https://voratoon.id/";
-  var DEFAULT_RUN_API_ACTION = "405a35a66edd5e9e3fa2d903049435d5a3f9aaad0b";
+  var PORTAL_URLS = [
+    "https://voratoon.me/",
+    "https://voratoon.id/"
+  ];
+  var DEFAULT_RUN_API_ACTION = "40c8a8edbcb0200dcadd89e7bc96684b7a5153e8ab";
   var DEFAULT_UNLOCK_PAGES_ACTION = "603e8cd8a82ce1bd958c99197d5816de779f853c41";
-  var PRESIGN_HOST = "cvr.voratoon.id";
+  var isPresignHost = (url) => /:\/\/cvr\.voratoon\.[a-z]+/i.test(url);
   var createRequestObject = (requestObj, baseUrl = BASE_URL) => {
     const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test((requestObj.url || "").split("?")[0] ?? "");
     const headers = {
@@ -789,6 +792,27 @@ var _Sources = (() => {
     if (isNaN(expiresAt)) return false;
     return Date.now() >= expiresAt - 60 * 1e3;
   };
+  var sliceUtf8Bytes = (str, start, byteLen) => {
+    let bytes = 0;
+    let i = start;
+    while (i < str.length && bytes < byteLen) {
+      const code = str.charCodeAt(i);
+      if (code < 128) {
+        bytes += 1;
+        i += 1;
+      } else if (code < 2048) {
+        bytes += 2;
+        i += 1;
+      } else if (code >= 55296 && code <= 56319 && i + 1 < str.length) {
+        bytes += 4;
+        i += 2;
+      } else {
+        bytes += 3;
+        i += 1;
+      }
+    }
+    return { text: str.slice(start, i), end: i };
+  };
   var parseFlightPayload = (raw) => {
     const text = String(raw ?? "");
     const textRefs = {};
@@ -806,8 +830,9 @@ var _Sources = (() => {
         const hexLen = parseInt(text.slice(after + 1, comma), 16);
         if (!isNaN(hexLen) && hexLen >= 0) {
           const start = comma + 1;
-          textRefs[`$${id}`] = text.slice(start, start + hexLen);
-          pos = start + hexLen;
+          const sliced = sliceUtf8Bytes(text, start, hexLen);
+          textRefs[`$${id}`] = sliced.text;
+          pos = sliced.end;
           if (text[pos] === "\n") pos++;
           continue;
         }
@@ -978,7 +1003,7 @@ var _Sources = (() => {
   // src/Voratoon/Voratoon.ts
   var PAGE_SIZE = 24;
   var VoratoonInfo = {
-    version: "1.1.0",
+    version: "1.1.1",
     name: "Voratoon",
     icon: "icon.png",
     author: "NaufalJCT48",
@@ -999,6 +1024,13 @@ var _Sources = (() => {
     }
     return values;
   };
+  var assertValidId = (value, label) => {
+    const cleaned = String(value ?? "").trim();
+    if (!cleaned || cleaned === "null" || cleaned === "undefined") {
+      throw new Error(`Voratoon error: invalid or missing ${label}`);
+    }
+    return cleaned;
+  };
   var Voratoon = class extends import_types.Source {
     constructor() {
       super(...arguments);
@@ -1010,7 +1042,7 @@ var _Sources = (() => {
         requestTimeout: 15e3,
         interceptor: {
           interceptRequest: async (request) => {
-            if (request.url.includes(PRESIGN_HOST) && isPresignExpired(request.url)) {
+            if (isPresignHost(request.url) && isPresignExpired(request.url)) {
               try {
                 const slug = request.url.match(/\/series\/([^/]+)\//)?.[1];
                 if (slug) {
@@ -1023,14 +1055,15 @@ var _Sources = (() => {
               }
             }
             const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test(request.url.split("?")[0] ?? "");
+            const reqOrigin = request.url.match(/^https?:\/\/[^/]+/i)?.[0] ?? this.activeBase;
             request.headers = isImage ? {
               ...request.headers ?? {},
               "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
               "Referer": `${this.activeBase}/`
             } : {
               ...request.headers ?? {},
-              "Origin": this.activeBase,
-              "Referer": `${this.activeBase}/`,
+              "Origin": reqOrigin,
+              "Referer": `${reqOrigin}/`,
               "Sec-GPC": "1"
             };
             return request;
@@ -1042,28 +1075,33 @@ var _Sources = (() => {
       });
     }
     async discoverPortalDomains() {
-      try {
-        const response = await this.requestManager.schedule(createRequestObject({
-          url: PORTAL_URL,
-          method: "GET",
-          headers: { "Accept": "text/html,*/*" }
-        }, this.activeBase), 1);
-        const html = String(response.data ?? "");
-        const matches = html.match(/https?:\/\/[a-z0-9.-]*voratoon\.[a-z]+/gi) ?? [];
-        const domains = [];
-        for (const m of matches) {
-          const clean = m.replace(/\/+$/, "");
-          if (!/voratoon\.id$/i.test(clean) && !domains.includes(clean)) domains.push(clean);
+      const domains = [];
+      for (const portalUrl of PORTAL_URLS) {
+        try {
+          const response = await this.requestManager.schedule(createRequestObject({
+            url: portalUrl,
+            method: "GET",
+            headers: { "Accept": "text/html,*/*" }
+          }, portalUrl.replace(/\/+$/, "")), 1);
+          const html = String(response.data ?? "");
+          const matches = html.match(/https?:\/\/[a-z0-9.-]*voratoon\.[a-z]+/gi) ?? [];
+          for (const m of matches) {
+            const clean = m.replace(/\/+$/, "");
+            if (/^https?:\/\/voratoon\.(id|me)$/i.test(clean)) continue;
+            if (/^https?:\/\/(api|cdn|cvr)\./i.test(clean)) continue;
+            if (!domains.includes(clean)) domains.push(clean);
+          }
+          if (domains.length > 0) break;
+        } catch {
         }
-        return domains;
-      } catch {
-        return [];
       }
+      return domains;
     }
-    async refreshActionIdForBase(base) {
+    async refreshActionIdForBase(base, pageUrl, actionName = "runApiCalls") {
       try {
+        const targetUrl = pageUrl ?? `${base}/`;
         const homeRes = await this.requestManager.schedule(createRequestObject({
-          url: `${base}/`,
+          url: targetUrl,
           method: "GET",
           headers: { "Accept": "text/html,*/*" }
         }, base), 1);
@@ -1071,6 +1109,7 @@ var _Sources = (() => {
         const html = String(homeRes.data ?? "");
         const chunks = html.match(/\/_next\/static\/chunks\/[^"'<> ]+\.js/g) ?? [];
         const seen = {};
+        const pattern = new RegExp(`createServerReference\\)?\\(["']([0-9a-f]{32,})["'][^)]{0,200}["']${actionName}["']`);
         for (const chunk of chunks) {
           if (seen[chunk]) continue;
           seen[chunk] = true;
@@ -1081,7 +1120,7 @@ var _Sources = (() => {
             headers: { "Accept": "*/*" }
           }, base), 1);
           const js = String(chunkRes.data ?? "");
-          const m = js.match(/createServerReference\)\("([0-9a-f]{32,})"[^)]*"runApiCalls"/);
+          const m = js.match(pattern);
           if (m?.[1]) return m[1];
         }
       } catch {
@@ -1149,39 +1188,52 @@ Please go to the homepage of <${base}> and press the cloud icon.`);
       throw new Error(`Voratoon API error: unable to fetch ${path} from ${this.activeBase}`);
     }
     async getMangaDetails(mangaId) {
-      const data = await this.apiGet(`/series/${mangaId}`, { includeMeta: true });
-      return parseMangaDetails(data.data, mangaId);
+      const safeMangaId = assertValidId(mangaId, "mangaId");
+      const data = await this.apiGet(`/series/${safeMangaId}`, { includeMeta: true });
+      return parseMangaDetails(data.data, safeMangaId);
     }
     async getChapters(mangaId) {
-      const data = await this.apiGet(`/series/${mangaId}/chapters`);
-      return parseChapterList(data.data, mangaId);
+      const safeMangaId = assertValidId(mangaId, "mangaId");
+      const data = await this.apiGet(`/series/${safeMangaId}/chapters`);
+      return parseChapterList(data.data, safeMangaId);
     }
     async getChapterDetails(mangaId, chapterId) {
-      const data = await this.apiGet(`/series/${mangaId}/chapters/${chapterId}`);
+      const safeMangaId = assertValidId(mangaId, "mangaId");
+      const safeChapterId = assertValidId(chapterId, "chapterId");
+      const data = await this.apiGet(`/series/${safeMangaId}/chapters/${safeChapterId}`);
       const chapterData = data?.data;
       const existingImages = chapterData?.data?.images;
       if (Array.isArray(existingImages) && existingImages.length > 0) {
-        return parseChapterDetails(chapterData, mangaId, chapterId);
+        return parseChapterDetails(chapterData, safeMangaId, safeChapterId);
       }
       const ticket = chapterData?.pagesTicket;
       if (typeof ticket === "string" && ticket.length > 0) {
-        const response = await this.requestManager.schedule(createRequestObject({
-          url: `${this.activeBase}/series/${mangaId}/chapter/${chapterId}`,
+        const chapterUrl = `${this.activeBase}/series/${safeMangaId}/chapter/${safeChapterId}`;
+        const callUnlock = async (actionId) => this.requestManager.schedule(createRequestObject({
+          url: chapterUrl,
           method: "POST",
           headers: {
             "Accept": "text/x-component",
             "Content-Type": "text/plain;charset=UTF-8",
-            "Next-Action": this.unlockActionId
+            "Next-Action": actionId
           },
           data: JSON.stringify([ticket])
         }, this.activeBase), 1);
+        let response = await callUnlock(this.unlockActionId);
+        if (response.status !== 200 && response.status !== 403 && response.status !== 503) {
+          const freshUnlock = await this.refreshActionIdForBase(this.activeBase, chapterUrl, "unlockChapterPages");
+          if (freshUnlock && freshUnlock !== this.unlockActionId) {
+            this.unlockActionId = freshUnlock;
+            response = await callUnlock(freshUnlock);
+          }
+        }
         if (response.status === 403 || response.status === 503) {
           throw new Error(`CLOUDFLARE BYPASS ERROR:
-Please go to <${this.activeBase}/series/${mangaId}/chapter/${chapterId}> and complete the verification.`);
+Please go to <${chapterUrl}> and complete the verification.`);
         }
         const unlocked = parseFlightPayload(String(response.data ?? ""));
         if (unlocked?.ok && Array.isArray(unlocked.images) && unlocked.images.length > 0) {
-          return parseChapterDetails({ data: { images: unlocked.images } }, mangaId, chapterId);
+          return parseChapterDetails({ data: { images: unlocked.images } }, safeMangaId, safeChapterId);
         }
         if (unlocked?.reason === "challenge") {
           throw new Error(`CLOUDFLARE BYPASS ERROR:
@@ -1189,7 +1241,7 @@ Voratoon requires Turnstile verification to read chapters. Open <${this.activeBa
         }
         throw new Error(`Voratoon unlockChapterPages error: ${unlocked?.message ?? "unknown response"}`);
       }
-      return parseChapterDetails(chapterData, mangaId, chapterId);
+      return parseChapterDetails(chapterData, safeMangaId, safeChapterId);
     }
     async getHomePageSections(sectionCallback) {
       const sections = [
@@ -1328,7 +1380,11 @@ Voratoon requires Turnstile verification to read chapters. Open <${this.activeBa
       });
     }
     getMangaShareUrl(mangaId) {
-      return `${this.activeBase}/series/${mangaId}`;
+      const cleaned = String(mangaId ?? "").trim();
+      if (!cleaned || cleaned === "null" || cleaned === "undefined") {
+        return `${this.activeBase}/`;
+      }
+      return `${this.activeBase}/series/${cleaned}`;
     }
   };
   return __toCommonJS(Voratoon_exports);

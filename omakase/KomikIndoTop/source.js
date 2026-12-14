@@ -743,9 +743,6 @@ var _Sources = (() => {
   });
   var import_types4 = __toESM(require_lib());
 
-  // src/MangaStream.ts
-  var import_types3 = __toESM(require_lib());
-
   // node_modules/cheerio/lib/esm/options.js
   var defaultOpts = {
     xml: false,
@@ -14927,6 +14924,9 @@ var _Sources = (() => {
   var { parseHTML: parseHTML2 } = static_exports;
   var { root: root2 } = static_exports;
 
+  // src/MangaStream.ts
+  var import_types3 = __toESM(require_lib());
+
   // node_modules/html-entities/dist/esm/named-references.js
   var __assign = function() {
     __assign = Object.assign || function(t) {
@@ -15688,11 +15688,31 @@ var _Sources = (() => {
       return;
     }
     getMangaShareUrl(mangaId) {
-      return this.usePostIds ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`;
+      return this.usePostIds || /^\d+$/.test(mangaId) ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`;
+    }
+    /**
+     * URL of a manga's detail page. On a source that switched to slugs (`usePostIds = false`) a purely
+     * numeric id is a legacy postId saved in the user's library from when the source still used post
+     * IDs: resolve it through the postId -> slug map that slugToPostId() stored, and only fall back to
+     * /?p= when the map has no entry. The map shares one namespace with slug -> postId entries, so a
+     * numeric value read back is a postId, not a slug, and is ignored.
+     */
+    async getMangaPageUrl(mangaId) {
+      if (await this.getUsePostIds()) {
+        return `${this.baseUrl}/?p=${mangaId}/`;
+      }
+      if (!this.usePostIds && /^\d+$/.test(mangaId)) {
+        const slug = await this.stateManager.retrieve(mangaId);
+        if (typeof slug === "string" && slug && !/^\d+$/.test(slug)) {
+          return `${this.baseUrl}/${this.directoryPath}/${slug}/`;
+        }
+        return `${this.baseUrl}/?p=${mangaId}/`;
+      }
+      return `${this.baseUrl}/${this.directoryPath}/${mangaId}/`;
     }
     async getMangaDetails(mangaId) {
       const request = App.createRequest({
-        url: await this.getUsePostIds() ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`,
+        url: await this.getMangaPageUrl(mangaId),
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
@@ -15702,7 +15722,7 @@ var _Sources = (() => {
     }
     async getChapters(mangaId) {
       const request = App.createRequest({
-        url: await this.getUsePostIds() ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`,
+        url: await this.getMangaPageUrl(mangaId),
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
@@ -15712,7 +15732,7 @@ var _Sources = (() => {
     }
     async getChapterDetails(mangaId, chapterId) {
       const request = App.createRequest({
-        url: await this.getUsePostIds() ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`,
+        url: await this.getMangaPageUrl(mangaId),
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
@@ -15951,9 +15971,9 @@ Please go to the homepage of <${this.baseUrl}> and press the cloud icon.`);
   };
 
   // src/KomikIndoTop/KomikIndoTop.ts
-  var DOMAIN = "https://komikindo.fit";
+  var DOMAIN = "https://komikindo.blog";
   var KomikIndoTopInfo = {
-    version: getExportVersion("0.0.3"),
+    version: getExportVersion("0.0.4"),
     name: "KomikIndoTop",
     description: `Extension that pulls manga from ${DOMAIN}`,
     author: "NaufalJCT48",
@@ -15977,6 +15997,7 @@ Please go to the homepage of <${this.baseUrl}> and press the cloud icon.`);
     constructor() {
       super(...arguments);
       this.baseUrl = DOMAIN;
+      this.usePostIds = false;
       this.manga_tag_selector_box = "div.seriestugenre";
     }
     configureSections() {
@@ -15985,8 +16006,36 @@ Please go to the homepage of <${this.baseUrl}> and press the cloud icon.`);
       this.homescreen_sections["top_monthly"].enabled = false;
       this.homescreen_sections["top_weekly"].enabled = false;
       this.homescreen_sections["project"].enabled = true;
-      this.homescreen_sections["latest_update"].selectorFunc = ($2, element) => $2("div.bsx", $2("h2:contains(Latest Update)")?.parent()?.next());
-      this.homescreen_sections["latest_update"].subtitleSelectorFunc = ($2, element) => $2("span.fivchap", element).first().text().trim();
+      this.homescreen_sections["project"].selectorFunc = ($2) => $2("div.bs", "div.listupd");
+      this.homescreen_sections["project"].titleSelectorFunc = ($2, element) => $2("a", element).first().attr("title");
+      this.homescreen_sections["project"].subtitleSelectorFunc = ($2, element) => $2("div.epxs", element).first().text().trim();
+      this.homescreen_sections["latest_update"].selectorFunc = ($2) => $2("div.bsx", $2("h2:contains(Latest Update)")?.parent()?.next());
+      this.homescreen_sections["latest_update"].subtitleSelectorFunc = ($2, element) => $2("span.fivchap", element).first().text().replace(/\s+/g, " ").trim();
+    }
+    async getHomePageSections(sectionCallback) {
+      const homeRequest = App.createRequest({
+        url: `${this.baseUrl}/`,
+        method: "GET"
+      });
+      const projectRequest = App.createRequest({
+        url: `${this.baseUrl}/project/`,
+        method: "GET"
+      });
+      const enabledSections = Object.values(this.homescreen_sections).filter((section) => section.enabled).sort((n1, n2) => n1.sortIndex - n2.sortIndex);
+      for (const section of enabledSections) {
+        sectionCallback(section.section);
+      }
+      const homeResponse = await this.requestManager.schedule(homeRequest, 1);
+      this.checkResponseError(homeResponse);
+      const $home = load(homeResponse.data);
+      const projectResponse = await this.requestManager.schedule(projectRequest, 1);
+      this.checkResponseError(projectResponse);
+      const $project = load(projectResponse.data);
+      for (const section of enabledSections) {
+        const $2 = section.section.id === "project" ? $project : $home;
+        section.section.items = await this.parser.parseHomeSection($2, section, this);
+        sectionCallback(section.section);
+      }
     }
   };
   return __toCommonJS(KomikIndoTop_exports);

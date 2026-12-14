@@ -730,7 +730,7 @@ var _Sources = (() => {
   var import_types = __toESM(require_lib());
 
   // src/LumosKomik/LumosKomikHelper.ts
-  var WEBSITE_BASE = "https://03.lumosgg.com";
+  var WEBSITE_BASE = "https://01.lumosgg.top";
   var createRequestObject = (requestObj) => {
     const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test(requestObj.url || "");
     const headers = {
@@ -749,11 +749,12 @@ var _Sources = (() => {
     });
   };
   var normalizeUrl = (url) => {
-    if (!url) return "";
-    if (url.startsWith("http")) return url;
-    if (url.startsWith("//")) return `https:${url}`;
-    if (url.startsWith("/")) return `${WEBSITE_BASE}${url}`;
-    return `${WEBSITE_BASE}/${url}`;
+    const clean = decodeHTMLEntity(url).trim();
+    if (!clean) return "";
+    if (clean.startsWith("http")) return clean;
+    if (clean.startsWith("//")) return `https:${clean}`;
+    if (clean.startsWith("/")) return `${WEBSITE_BASE}${clean}`;
+    return `${WEBSITE_BASE}/${clean}`;
   };
   var decodeHTMLEntity = (str) => {
     if (!str) return "";
@@ -988,7 +989,7 @@ var _Sources = (() => {
 
   // src/LumosKomik/LumosKomik.ts
   var PAGE_SIZE = 24;
-  var PROJECT_PAGE_SIZE = 25;
+  var PROJECT_PAGE_SIZE = 24;
   var getIncludedTagsByPrefix = (query, prefix) => {
     const tags = query?.includedTags;
     if (!Array.isArray(tags)) return [];
@@ -1004,7 +1005,7 @@ var _Sources = (() => {
     return `${WEBSITE_BASE}/browse${query ? `?${query}` : ""}`;
   };
   var LumosKomikInfo = {
-    version: "1.0.4",
+    version: "1.0.5",
     name: "LumosKomik",
     icon: "icon.png",
     author: "NaufalJCT48",

@@ -15688,11 +15688,31 @@ var _Sources = (() => {
       return;
     }
     getMangaShareUrl(mangaId) {
-      return this.usePostIds ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`;
+      return this.usePostIds || /^\d+$/.test(mangaId) ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`;
+    }
+    /**
+     * URL of a manga's detail page. On a source that switched to slugs (`usePostIds = false`) a purely
+     * numeric id is a legacy postId saved in the user's library from when the source still used post
+     * IDs: resolve it through the postId -> slug map that slugToPostId() stored, and only fall back to
+     * /?p= when the map has no entry. The map shares one namespace with slug -> postId entries, so a
+     * numeric value read back is a postId, not a slug, and is ignored.
+     */
+    async getMangaPageUrl(mangaId) {
+      if (await this.getUsePostIds()) {
+        return `${this.baseUrl}/?p=${mangaId}/`;
+      }
+      if (!this.usePostIds && /^\d+$/.test(mangaId)) {
+        const slug = await this.stateManager.retrieve(mangaId);
+        if (typeof slug === "string" && slug && !/^\d+$/.test(slug)) {
+          return `${this.baseUrl}/${this.directoryPath}/${slug}/`;
+        }
+        return `${this.baseUrl}/?p=${mangaId}/`;
+      }
+      return `${this.baseUrl}/${this.directoryPath}/${mangaId}/`;
     }
     async getMangaDetails(mangaId) {
       const request = App.createRequest({
-        url: await this.getUsePostIds() ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`,
+        url: await this.getMangaPageUrl(mangaId),
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
@@ -15702,7 +15722,7 @@ var _Sources = (() => {
     }
     async getChapters(mangaId) {
       const request = App.createRequest({
-        url: await this.getUsePostIds() ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`,
+        url: await this.getMangaPageUrl(mangaId),
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
@@ -15712,7 +15732,7 @@ var _Sources = (() => {
     }
     async getChapterDetails(mangaId, chapterId) {
       const request = App.createRequest({
-        url: await this.getUsePostIds() ? `${this.baseUrl}/?p=${mangaId}/` : `${this.baseUrl}/${this.directoryPath}/${mangaId}/`,
+        url: await this.getMangaPageUrl(mangaId),
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
