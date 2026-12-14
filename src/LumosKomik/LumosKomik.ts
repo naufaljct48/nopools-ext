@@ -28,7 +28,7 @@ import {
 } from './LumosKomikParser'
 
 const PAGE_SIZE = 24
-const PROJECT_PAGE_SIZE = 25
+const PROJECT_PAGE_SIZE = 24
 
 const getIncludedTagsByPrefix = (query: SearchRequest, prefix: string): string[] => {
     const tags = (query as any)?.includedTags as Array<{ id: string }> | undefined
@@ -52,7 +52,7 @@ const buildBrowseUrl = (params: Record<string, string | undefined>): string => {
 }
 
 export const LumosKomikInfo: SourceInfo = {
-    version: '1.0.4',
+    version: '1.0.5',
     name: 'LumosKomik',
     icon: 'icon.png',
     author: 'NaufalJCT48',

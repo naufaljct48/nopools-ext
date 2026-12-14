@@ -1,6 +1,6 @@
 import { Request } from '@paperback/types'
 
-export const WEBSITE_BASE = 'https://03.lumosgg.com'
+export const WEBSITE_BASE = 'https://01.lumosgg.top'
 
 export const createRequestObject = (requestObj: any): Request => {
     const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test(requestObj.url || '')
@@ -25,11 +25,12 @@ export const createRequestObject = (requestObj: any): Request => {
 }
 
 export const normalizeUrl = (url: string): string => {
-    if (!url) return ''
-    if (url.startsWith('http')) return url
-    if (url.startsWith('//')) return `https:${url}`
-    if (url.startsWith('/')) return `${WEBSITE_BASE}${url}`
-    return `${WEBSITE_BASE}/${url}`
+    const clean = decodeHTMLEntity(url).trim()
+    if (!clean) return ''
+    if (clean.startsWith('http')) return clean
+    if (clean.startsWith('//')) return `https:${clean}`
+    if (clean.startsWith('/')) return `${WEBSITE_BASE}${clean}`
+    return `${WEBSITE_BASE}/${clean}`
 }
 
 export const decodeHTMLEntity = (str: string): string => {
