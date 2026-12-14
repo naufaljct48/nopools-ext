@@ -25,7 +25,7 @@
 | Kiryuu 🇮🇩 | ✅ Working | Mature |
 | Komikcast 🇮🇩 | ✅ Working | Mature |
 | KomikIndoTop 🇮🇩 | ✅ Working | **Yes** |
-| Komiknesia 🇮🇩 | ⚠️ Backend Down | Mature |
+| Komiknesia 🇮🇩 | ✅ Working | Mature |
 | Komiksin 🇮🇩 | ⚠️ Backend Down | No |
 | KomikTap 🇮🇩 | ✅ Working | **Yes** |
 | Komiku 🇮🇩 | ✅ Working | Mature |
@@ -40,7 +40,7 @@
 
 ## 📅 Last Update
 - **Date:** December 14, 2026
-- **Status:** 17/20 working — Komiknesia (Backend Down), Komiksin (Backend Down), Tenshi (Backend Down).
+- **Status:** 18/20 working — Komiksin (Backend Down), Tenshi (Backend Down).
 <!-- SOURCES:END -->
 
 ## 📝 Notes
