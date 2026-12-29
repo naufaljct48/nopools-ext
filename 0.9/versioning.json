@@ -1,5 +1,5 @@
 {
-  "buildTime": "2026-12-29T05:14:58.639Z",
+  "buildTime": "2026-12-29T06:27:15.327Z",
   "builtWith": {
     "toolchain": "1.0.0-alpha.95",
     "types": "1.0.0-alpha.95"
@@ -10,7 +10,7 @@
   },
   "sources": [
     {
-      "version": "4.0.1-rev.1",
+      "version": "1.0.0",
       "name": "AinzScans",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari AinzScans.",
       "icon": "icon.jpg",
@@ -38,7 +38,7 @@
       "id": "AinzScan"
     },
     {
-      "version": "3.1.5-rev.1",
+      "version": "1.0.0",
       "name": "APKOMIK",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari APKOMIK.",
       "icon": "icon.png",
@@ -66,7 +66,7 @@
       "id": "ApKomik"
     },
     {
-      "version": "1.0.0-rev.1",
+      "version": "1.0.0",
       "name": "BacaKomik",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari BacaKomik.",
       "icon": "icon.png",
@@ -94,7 +94,7 @@
       "id": "BacaKomik"
     },
     {
-      "version": "1.0.2-rev.1",
+      "version": "1.0.0",
       "name": "Comick",
       "description": "Baca komik dalam 19 bahasa dari Comick, termasuk Indonesia dan Inggris.",
       "icon": "icon.png",
@@ -123,7 +123,7 @@
       "id": "Comick"
     },
     {
-      "version": "6.0.5-rev.1",
+      "version": "1.0.0",
       "name": "DoujinDesu",
       "description": "Baca komik dewasa bahasa Indonesia dari DoujinDesu. Khusus 18+.",
       "icon": "icon.png",
@@ -156,7 +156,7 @@
       "id": "DoujinDesu"
     },
     {
-      "version": "3.0.2-rev.1",
+      "version": "1.0.0",
       "name": "Ikiru",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Ikiru.",
       "icon": "icon.png",
@@ -184,7 +184,7 @@
       "id": "Ikiru"
     },
     {
-      "version": "3.2.7-rev.1",
+      "version": "1.0.0",
       "name": "Kanzenin",
       "description": "Baca komik dewasa bahasa Indonesia dari Kanzenin. Khusus 18+.",
       "icon": "icon.png",
@@ -217,7 +217,7 @@
       "id": "Kanzenin"
     },
     {
-      "version": "2.2.14-rev.1",
+      "version": "1.0.0",
       "name": "Kiryuu",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Kiryuu.",
       "icon": "icon.png",
@@ -245,7 +245,7 @@
       "id": "Kiryuu"
     },
     {
-      "version": "3.1.8-rev.1",
+      "version": "1.0.0",
       "name": "KomikIndoTop",
       "description": "Baca komik dewasa bahasa Indonesia dari KomikIndoTop. Khusus 18+.",
       "icon": "icon.png",
@@ -278,7 +278,7 @@
       "id": "KomikIndoTop"
     },
     {
-      "version": "3.1.5-rev.1",
+      "version": "1.0.0",
       "name": "KomikStation",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikStation.",
       "icon": "icon.png",
@@ -306,7 +306,7 @@
       "id": "KomikStation"
     },
     {
-      "version": "6.1.11-rev.1",
+      "version": "1.0.0",
       "name": "KomikTap",
       "description": "Baca komik dewasa bahasa Indonesia dari KomikTap. Khusus 18+.",
       "icon": "icon.png",
@@ -339,7 +339,7 @@
       "id": "KomikTap"
     },
     {
-      "version": "2.0.0-rev.1",
+      "version": "1.0.0",
       "name": "Komiku",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Komiku.",
       "icon": "icon.png",
@@ -367,7 +367,7 @@
       "id": "Komiku"
     },
     {
-      "version": "5.0.1-rev.1",
+      "version": "1.0.0",
       "name": "KomikuAsia",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikuAsia.",
       "icon": "icon.png",
@@ -395,7 +395,7 @@
       "id": "KomikuAsia"
     },
     {
-      "version": "1.0.6-rev.1",
+      "version": "1.0.0",
       "name": "LumosKomik",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari LumosKomik.",
       "icon": "icon.png",
@@ -423,7 +423,7 @@
       "id": "LumosKomik"
     },
     {
-      "version": "1.0.0-rev.1",
+      "version": "1.0.0",
       "name": "MG Komik",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari MG Komik.",
       "icon": "icon.png",
@@ -451,7 +451,7 @@
       "id": "MGKomik"
     },
     {
-      "version": "3.1.15-rev.1",
+      "version": "1.0.0",
       "name": "Mangasusu",
       "description": "Baca komik dewasa bahasa Indonesia dari Mangasusu. Khusus 18+.",
       "icon": "icon.png",
@@ -484,7 +484,7 @@
       "id": "Mangasusu"
     },
     {
-      "version": "3.1.6-rev.1",
+      "version": "1.0.0",
       "name": "Manhwalist",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Manhwalist.",
       "icon": "icon.png",
@@ -512,7 +512,7 @@
       "id": "Manhwalist"
     },
     {
-      "version": "1.3.1-rev.1",
+      "version": "1.0.0",
       "name": "Shinigami",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Shinigami.",
       "icon": "icon.png",
@@ -540,7 +540,7 @@
       "id": "Shinigami"
     },
     {
-      "version": "1.1.2-rev.1",
+      "version": "1.0.0",
       "name": "Voratoon",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Voratoon.",
       "icon": "icon.png",
@@ -568,7 +568,7 @@
       "id": "Voratoon"
     },
     {
-      "version": "1.2.1-rev.1",
+      "version": "1.0.0",
       "name": "WestManga",
       "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari WestManga.",
       "icon": "icon.png",
