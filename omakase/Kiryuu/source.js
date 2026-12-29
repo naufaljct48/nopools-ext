@@ -858,9 +858,9 @@ var _Sources = (() => {
     const tags = [];
     const genreMatches = html.matchAll(/<a[^>]*itemprop=["']genre["'][^>]*href=["'][^"']*\/genre\/([^/"']+)\/?["'][^>]*>([\s\S]*?)<\/a>/gi);
     for (const match of genreMatches) {
-      const id = String(match[1] ?? "").trim();
+      const slug = String(match[1] ?? "").trim();
       const label = decodeAndClean(match[2] ?? "");
-      if (id && label) tags.push({ id, label });
+      if (slug && label) tags.push({ id: `genre:${slug}`, label });
     }
     const tagSections = [];
     if (tags.length > 0) {
@@ -1118,15 +1118,15 @@ var _Sources = (() => {
     return results;
   };
   var KiryuuInfo = {
-    version: "2.2.13",
+    version: "2.2.14",
     name: "Kiryuu",
     icon: "icon.png",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
-    description: "Extension that pulls manga from Kiryuu",
+    description: "Baca manga, manhwa, dan manhua bahasa Indonesia dari Kiryuu.",
     contentRating: import_types.ContentRating.MATURE,
     websiteBaseURL: WEBSITE_BASE,
-    sourceTags: [{ text: "Indonesian", type: import_types.BadgeColor.GREY }],
+    sourceTags: [{ text: "Indonesia", type: import_types.BadgeColor.GREY }],
     intents: import_types.SourceIntents.MANGA_CHAPTERS | import_types.SourceIntents.HOMEPAGE_SECTIONS | import_types.SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | import_types.SourceIntents.SETTINGS_UI
   };
   var Kiryuu = class extends import_types.Source {

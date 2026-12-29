@@ -730,7 +730,7 @@ var _Sources = (() => {
   var import_types = __toESM(require_lib());
 
   // src/KomikuAsia/KomikuAsiaHelper.ts
-  var BASE_URL = "https://01.komiku.asia";
+  var BASE_URL = "https://02.komiku.asia";
   var API_URL = `${BASE_URL}/api/v2`;
   var createRequestObject = (requestObj) => {
     const url = requestObj?.url ?? "";
@@ -935,9 +935,9 @@ var _Sources = (() => {
     return out;
   };
   var KomikuAsiaInfo = {
-    version: "5.0.0",
+    version: "5.0.1",
     name: "KomikuAsia",
-    description: `Extension that pulls manga from ${BASE_URL} (API-based)`,
+    description: "Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikuAsia.",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
     icon: "icon.png",

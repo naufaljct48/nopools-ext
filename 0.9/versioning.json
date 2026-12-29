@@ -1,0 +1,599 @@
+{
+  "buildTime": "2026-12-29T05:14:58.639Z",
+  "builtWith": {
+    "toolchain": "1.0.0-alpha.95",
+    "types": "1.0.0-alpha.95"
+  },
+  "repository": {
+    "name": "Nopools (0.9)",
+    "description": "Source manga, manhwa, dan manhua bahasa Indonesia untuk Paperback 0.9"
+  },
+  "sources": [
+    {
+      "version": "4.0.1-rev.1",
+      "name": "AinzScans",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari AinzScans.",
+      "icon": "icon.jpg",
+      "language": "id",
+      "contentRating": "SAFE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "AinzScan"
+    },
+    {
+      "version": "3.1.5-rev.1",
+      "name": "APKOMIK",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari APKOMIK.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "ApKomik"
+    },
+    {
+      "version": "1.0.0-rev.1",
+      "name": "BacaKomik",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari BacaKomik.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "BacaKomik"
+    },
+    {
+      "version": "1.0.2-rev.1",
+      "name": "Comick",
+      "description": "Baca komik dalam 19 bahasa dari Comick, termasuk Indonesia dan Inggris.",
+      "icon": "icon.png",
+      "language": "multi",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16,
+        32
+      ],
+      "badges": [
+        {
+          "label": "Multi-bahasa",
+          "backgroundColor": "#1E40AF",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "Comick"
+    },
+    {
+      "version": "6.0.5-rev.1",
+      "name": "DoujinDesu",
+      "description": "Baca komik dewasa bahasa Indonesia dari DoujinDesu. Khusus 18+.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "ADULT",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "label": "18+",
+          "backgroundColor": "#991B1B",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "DoujinDesu"
+    },
+    {
+      "version": "3.0.2-rev.1",
+      "name": "Ikiru",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Ikiru.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "Ikiru"
+    },
+    {
+      "version": "3.2.7-rev.1",
+      "name": "Kanzenin",
+      "description": "Baca komik dewasa bahasa Indonesia dari Kanzenin. Khusus 18+.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "ADULT",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "label": "18+",
+          "backgroundColor": "#991B1B",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "Kanzenin"
+    },
+    {
+      "version": "2.2.14-rev.1",
+      "name": "Kiryuu",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Kiryuu.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "Kiryuu"
+    },
+    {
+      "version": "3.1.8-rev.1",
+      "name": "KomikIndoTop",
+      "description": "Baca komik dewasa bahasa Indonesia dari KomikIndoTop. Khusus 18+.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "ADULT",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "label": "18+",
+          "backgroundColor": "#991B1B",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "KomikIndoTop"
+    },
+    {
+      "version": "3.1.5-rev.1",
+      "name": "KomikStation",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikStation.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "KomikStation"
+    },
+    {
+      "version": "6.1.11-rev.1",
+      "name": "KomikTap",
+      "description": "Baca komik dewasa bahasa Indonesia dari KomikTap. Khusus 18+.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "ADULT",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "label": "18+",
+          "backgroundColor": "#991B1B",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "KomikTap"
+    },
+    {
+      "version": "2.0.0-rev.1",
+      "name": "Komiku",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Komiku.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "Komiku"
+    },
+    {
+      "version": "5.0.1-rev.1",
+      "name": "KomikuAsia",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikuAsia.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "SAFE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "KomikuAsia"
+    },
+    {
+      "version": "1.0.6-rev.1",
+      "name": "LumosKomik",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari LumosKomik.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "LumosKomik"
+    },
+    {
+      "version": "1.0.0-rev.1",
+      "name": "MG Komik",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari MG Komik.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "MGKomik"
+    },
+    {
+      "version": "3.1.15-rev.1",
+      "name": "Mangasusu",
+      "description": "Baca komik dewasa bahasa Indonesia dari Mangasusu. Khusus 18+.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "ADULT",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "label": "18+",
+          "backgroundColor": "#991B1B",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "Mangasusu"
+    },
+    {
+      "version": "3.1.6-rev.1",
+      "name": "Manhwalist",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Manhwalist.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "http://github.com/NaufalJCT48"
+        }
+      ],
+      "id": "Manhwalist"
+    },
+    {
+      "version": "1.3.1-rev.1",
+      "name": "Shinigami",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Shinigami.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "SAFE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "Shinigami"
+    },
+    {
+      "version": "1.1.2-rev.1",
+      "name": "Voratoon",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari Voratoon.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "MATURE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "Voratoon"
+    },
+    {
+      "version": "1.2.1-rev.1",
+      "name": "WestManga",
+      "description": "Baca manga, manhwa, dan manhua bahasa Indonesia dari WestManga.",
+      "icon": "icon.png",
+      "language": "id",
+      "contentRating": "SAFE",
+      "capabilities": [
+        64,
+        1,
+        4,
+        16
+      ],
+      "badges": [
+        {
+          "label": "Indonesia",
+          "backgroundColor": "#1F2937",
+          "textColor": "#FFFFFF"
+        }
+      ],
+      "developers": [
+        {
+          "name": "NaufalJCT48",
+          "github": "https://github.com/naufaljct48"
+        }
+      ],
+      "id": "WestManga"
+    }
+  ]
+}

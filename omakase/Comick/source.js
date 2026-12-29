@@ -856,17 +856,27 @@ var _Sources = (() => {
       if (title && !titles.includes(title)) titles.push(title);
     }
     if (titles.length === 0) titles.push(mangaId);
-    const genreNames = [];
+    const tags = [];
+    const seenTags = /* @__PURE__ */ new Set();
+    const addTag = (id, label) => {
+      if (!id || !label || seenTags.has(id)) return;
+      seenTags.add(id);
+      tags.push(App.createTag({ id, label }));
+    };
     const type = countryLabel(data.country);
-    if (type) genreNames.push(type);
-    if (data.content_rating === "suggestive") genreNames.push("Suggestive");
-    if (data.content_rating === "erotica") genreNames.push("Erotica");
-    if (data.demographic_name) genreNames.push(String(data.demographic_name));
+    const countryCode = String(data.country ?? "").trim().toLowerCase();
+    if (type && countryCode) addTag(`country:${countryCode === "ko" ? "kr" : countryCode}`, type);
+    if (data.content_rating === "suggestive") addTag("Suggestive", "Suggestive");
+    if (data.content_rating === "erotica") addTag("Erotica", "Erotica");
+    if (data.demographic_name) {
+      const demo = String(data.demographic_name).trim();
+      if (demo) addTag(demo, demo);
+    }
     for (const entry of toArray(data.md_comic_md_genres)) {
       const name = String(entry?.md_genres?.name ?? "").trim();
-      if (name && !genreNames.includes(name)) genreNames.push(name);
+      const slug = String(entry?.md_genres?.slug ?? "").trim();
+      if (name) addTag(slug ? `genre:${slug}` : name, name);
     }
-    const tags = genreNames.map((name) => App.createTag({ id: name, label: name }));
     return App.createSourceManga({
       id: mangaId,
       mangaInfo: App.createMangaInfo({
@@ -930,9 +940,11 @@ var _Sources = (() => {
   };
   var parseMangaList = (items) => {
     const results = [];
+    const seen = /* @__PURE__ */ new Set();
     for (const item of toArray(items)) {
       const mangaId = String(item?.slug ?? "");
-      if (!mangaId) continue;
+      if (!mangaId || seen.has(mangaId)) continue;
+      seen.add(mangaId);
       const byLang = item?.chapter_latest_by_langs ?? {};
       const latest = toArray(item?.recent_chapters)[0]?.chapter_number ?? Object.keys(byLang).map((key) => byLang[key]?.chapter_number).find(Boolean) ?? item?.last_chapter;
       results.push(App.createPartialSourceManga({
@@ -982,19 +994,18 @@ var _Sources = (() => {
 
   // src/Comick/Comick.ts
   var SEARCH_PAGE_SIZE = 30;
-  var UPDATES_PAGE_SIZE = 100;
-  var MAX_CHAPTER_PAGES = 25;
+  var MAX_CHAPTER_PAGES = 100;
   var ComickInfo = {
-    version: "1.0.1",
+    version: "1.0.2",
     name: "Comick",
     icon: "icon.png",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
-    description: "Extension that pulls comics from Comick (multi-language, comick.live with comick.art fallback)",
+    description: "Baca komik dalam 19 bahasa dari Comick, termasuk Indonesia dan Inggris.",
     contentRating: import_types.ContentRating.MATURE,
     websiteBaseURL: DEFAULT_DOMAIN,
     sourceTags: [
-      { text: "Multi-Language", type: import_types.BadgeColor.BLUE }
+      { text: "Multi-bahasa", type: import_types.BadgeColor.BLUE }
     ],
     intents: import_types.SourceIntents.MANGA_CHAPTERS | import_types.SourceIntents.HOMEPAGE_SECTIONS | import_types.SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | import_types.SourceIntents.SETTINGS_UI
   };
@@ -1012,8 +1023,9 @@ var _Sources = (() => {
     constructor() {
       super(...arguments);
       this.stateManager = App.createSourceStateManager();
+      this.seenUpdateSlugs = /* @__PURE__ */ new Set();
       this.requestManager = App.createRequestManager({
-        requestsPerSecond: 1,
+        requestsPerSecond: 3,
         requestTimeout: 2e4,
         interceptor: {
           interceptRequest: async (request) => {
@@ -1161,7 +1173,7 @@ Please go to the homepage of <${domain}> and press the cloud icon.`);
         { id: "new_follow_7", title: "Most Followed New Comics (7 days)", path: "/api/comics/top?days=7&type=most_follow_new", type: import_types.HomeSectionType.singleRowNormal, more: false },
         { id: "new_follow_30", title: "Most Followed New Comics (1 month)", path: "/api/comics/top?days=30&type=most_follow_new", type: import_types.HomeSectionType.singleRowNormal, more: false },
         { id: "new_follow_90", title: "Most Followed New Comics (3 months)", path: "/api/comics/top?days=90&type=most_follow_new", type: import_types.HomeSectionType.singleRowNormal, more: false },
-        { id: "updates", title: "Updates", path: "/api/chapters/latest?order=new&page=1", type: import_types.HomeSectionType.singleRowNormal, more: true }
+        { id: "updates", title: "Updates", path: "/api/chapters/latest?order=new", type: import_types.HomeSectionType.singleRowNormal, more: true }
       ];
       for (const item of sections) {
         const section = App.createHomeSection({
@@ -1187,12 +1199,27 @@ Please go to the homepage of <${domain}> and press the cloud icon.`);
       if (homepageSectionId !== "updates") {
         throw new Error(`View more not supported for section: ${homepageSectionId}`);
       }
-      const page = metadata?.page ?? 1;
-      const data = await this.fetchJson(`/api/chapters/latest?order=new&page=${page}`);
-      const results = parseMangaList(data?.data ?? []);
+      let cursor = metadata?.cursor;
+      if (!cursor) {
+        this.seenUpdateSlugs.clear();
+      }
+      const results = [];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const path = cursor ? `/api/chapters/latest?order=new&cursor=${encodeURIComponent(cursor)}` : "/api/chapters/latest?order=new";
+        const data = await this.fetchJson(path);
+        const pageItems = parseMangaList(data?.data ?? []);
+        for (const item of pageItems) {
+          if (this.seenUpdateSlugs.has(item.mangaId)) continue;
+          this.seenUpdateSlugs.add(item.mangaId);
+          results.push(item);
+        }
+        const nextCursor = data?.next_cursor ? String(data.next_cursor) : void 0;
+        cursor = nextCursor && nextCursor !== cursor ? nextCursor : void 0;
+        if (results.length > 0 || !cursor) break;
+      }
       return App.createPagedResults({
         results,
-        metadata: results.length >= UPDATES_PAGE_SIZE ? { page: page + 1 } : void 0
+        metadata: cursor ? { cursor } : void 0
       });
     }
     async getSearchTags() {

@@ -1005,15 +1005,15 @@ var _Sources = (() => {
     return `${WEBSITE_BASE}/browse${query ? `?${query}` : ""}`;
   };
   var LumosKomikInfo = {
-    version: "1.0.5",
+    version: "1.0.6",
     name: "LumosKomik",
     icon: "icon.png",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
-    description: "Extension that pulls manga from LumosKomik",
+    description: "Baca manga, manhwa, dan manhua bahasa Indonesia dari LumosKomik.",
     contentRating: import_types.ContentRating.MATURE,
     websiteBaseURL: WEBSITE_BASE,
-    sourceTags: [{ text: "Indonesian", type: import_types.BadgeColor.GREY }],
+    sourceTags: [{ text: "Indonesia", type: import_types.BadgeColor.GREY }],
     intents: import_types.SourceIntents.MANGA_CHAPTERS | import_types.SourceIntents.HOMEPAGE_SECTIONS | import_types.SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | import_types.SourceIntents.SETTINGS_UI
   };
   var LumosKomik = class extends import_types.Source {

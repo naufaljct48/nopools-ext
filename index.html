@@ -1,25 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<meta name="description" content="Indonesian Paperback 0.8 extension repositories">
+<meta name="description" content="Tambahkan 20 source manga, manhwa, dan manhua ke Paperback 0.9 atau 0.8 di iPhone dan iPad, termasuk Kiryuu, Komiku, Shinigami, Ikiru, dan WestManga.">
 <meta name="color-scheme" content="dark light">
-<title>Nopools Extensions (0.8)</title>
+<title>Nopools: extension Paperback bahasa Indonesia untuk iPhone dan iPad</title>
+<link rel="canonical" href="https://naufaljct48.github.io/nopools-ext/">
 <link rel="icon" href="./paperback-logo.svg" type="image/svg+xml">
-<style>
+<link rel="preload" href="./fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Nopools: extension Paperback bahasa Indonesia untuk iPhone dan iPad">
+<meta property="og:description" content="Tambahkan 20 source manga, manhwa, dan manhua ke Paperback 0.9 atau 0.8 di iPhone dan iPad, termasuk Kiryuu, Komiku, Shinigami, Ikiru, dan WestManga.">
+<meta property="og:url" content="https://naufaljct48.github.io/nopools-ext/">
+<meta property="og:image" content="https://naufaljct48.github.io/nopools-ext/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>@font-face{font-family:"Bricolage Grotesque";src:url("./fonts/bricolage-grotesque.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url("./fonts/plus-jakarta-sans.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0a0c11;--bg-soft:#0f131b;--panel:#131823;--panel-2:#171d2b;--border:#232c3d;
-  --text:#e8edf6;--muted:#8b97ad;--accent:#e97991;--accent-2:#7aa2f7;
+  --bg:#0a0c11;--panel:#131823;--panel-2:#171d2b;--border:#232c3d;
+  --text:#e8edf6;--muted:#8b97ad;--accent:#e97991;--accent-ink:#141016;--accent-2:#7aa2f7;--link:var(--accent);
   --ok:#4ade80;--down:#fbbf24;--danger:#f87171;--shadow:0 10px 30px rgba(0,0,0,.35);
   --radius:16px;
+  --font-display:"Bricolage Grotesque",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-body:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
 @media (prefers-color-scheme: light){
   :root{
-    --bg:#f6f7fb;--bg-soft:#eef1f8;--panel:#ffffff;--panel-2:#f7f9fd;--border:#e2e7f0;
-    --text:#141a25;--muted:#5c6880;--shadow:0 10px 30px rgba(20,26,37,.08);
+    --bg:#f6f7fb;--panel:#ffffff;--panel-2:#f7f9fd;--border:#e2e7f0;
+    --text:#141a25;--muted:#5c6880;--link:#b8254c;
+    --ok:#15803d;--down:#a65206;--danger:#c81e1e;
+    --shadow:0 10px 30px rgba(20,26,37,.08);
   }
 }
 html{scroll-behavior:smooth}
@@ -29,64 +45,82 @@ body{
     radial-gradient(900px 480px at 92% 0%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 55%),
     var(--bg);
   color:var(--text);min-height:100vh;line-height:1.5;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  font-family:var(--font-body);
   -webkit-font-smoothing:antialiased;
 }
 a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:56px 20px 96px}
 .hero{text-align:center;margin-bottom:40px}
-.logo{width:78px;height:78px;border-radius:22px;margin:0 auto 18px;display:block;object-fit:cover;
+.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:18px;
+  font-family:var(--font-display);font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+.logo{width:34px;height:34px;border-radius:10px;display:block;object-fit:cover;
   box-shadow:var(--shadow);background:var(--panel)}
-h1{font-size:clamp(1.9rem,4.6vw,2.7rem);letter-spacing:-.03em;font-weight:800;line-height:1.1}
-h1 .grad{background:linear-gradient(92deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.tagline{color:var(--muted);margin-top:12px;font-size:1rem}
-.tagline a{color:var(--accent);text-decoration:none;font-weight:600}
+h1,h2,h3,.btn{font-family:var(--font-display)}
+h1{font-size:clamp(1.85rem,4.6vw,2.75rem);font-weight:700;line-height:1.04;letter-spacing:-.03em;
+  text-wrap:balance;max-width:22ch;margin:0 auto}
+.tagline{color:var(--muted);margin:14px auto 0;font-size:.98rem;max-width:52ch}
 .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
-.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 26px;border-radius:999px;
-  text-decoration:none;font-weight:650;font-size:.95rem;border:1px solid transparent;transition:transform .12s ease,box-shadow .12s ease,background .12s}
-.btn.primary{background:linear-gradient(92deg,var(--accent),color-mix(in srgb,var(--accent) 55%, var(--accent-2)));color:#fff;box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:999px;
+  text-decoration:none;font-weight:650;font-size:.94rem;white-space:nowrap;border:1px solid transparent;
+  transition:transform .12s ease,box-shadow .12s ease,background .12s}
+.btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow)}
 .btn.ghost{background:var(--panel);border-color:var(--border);color:var(--text)}
 .btn:hover{transform:translateY(-2px)}
 .btn:active{transform:translateY(0) scale(.985)}
-.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
-.stat{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:7px 15px;font-size:.82rem;color:var(--muted)}
+.hero-note{color:var(--muted);font-size:.84rem;margin:14px auto 0;max-width:54ch;text-wrap:balance}
+.hero-note+.hero-note{margin-top:6px}
+.hero-note a{color:var(--link);text-decoration:none;font-weight:600}
+.hero-note a:hover{text-decoration:underline}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:6px 13px;font-size:.8rem;color:var(--muted);white-space:nowrap}
 .stat b{color:var(--text);font-weight:650}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:middle}
 .dot.ok{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 22%, transparent)}
 .dot.down{background:var(--down);box-shadow:0 0 0 4px color-mix(in srgb,var(--down) 22%, transparent)}
+.info-box{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin:24px 0}
+.info-box h2{font-size:1.08rem;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.info-box p{color:var(--muted);font-size:.88rem;line-height:1.6}
+.info-box p+p{margin-top:10px}
+.info-box ol{color:var(--muted);font-size:.88rem;line-height:1.6;padding-left:20px}
+.info-box li+li{margin-top:6px}
+.info-box a{color:var(--link);text-decoration:none;font-weight:600}
+.info-box a:hover{text-decoration:underline}
+.info-stack{display:grid;gap:14px;margin-top:36px}
+.info-stack .info-box{margin:0}
 .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;
   margin:36px 0 18px;position:sticky;top:0;z-index:5;padding:14px 0;
   background:linear-gradient(var(--bg) 72%, transparent)}
 .search{flex:1 1 260px;position:relative}
-.search input{width:100%;padding:12px 16px 12px 42px;border-radius:12px;font-size:.94rem;font-family:inherit;
+.search input{width:100%;padding:12px 16px 12px 42px;border-radius:12px;font-size:.92rem;font-family:inherit;
   background:var(--panel);border:1px solid var(--border);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
 .search input:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%, transparent)}
 .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.55}
-.filters{display:flex;gap:8px;flex-wrap:wrap}
-.chip-btn{padding:9px 15px;border-radius:999px;border:1px solid var(--border);background:var(--panel);
-  color:var(--muted);font-size:.83rem;font-family:inherit;cursor:pointer;font-weight:600;transition:.15s}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip-btn{padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--panel);
+  color:var(--muted);font-size:.8rem;font-family:inherit;cursor:pointer;font-weight:600;white-space:nowrap;transition:.15s}
 .chip-btn:hover{color:var(--text);border-color:color-mix(in srgb,var(--accent) 45%, var(--border))}
 .chip-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 16%, var(--panel));color:var(--text);border-color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .card{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);
   border-radius:var(--radius);padding:16px;transition:transform .14s ease,border-color .14s,box-shadow .14s;position:relative}
 .card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 40%, var(--border));box-shadow:var(--shadow)}
 .card.is-down{opacity:.72}
-.icon{width:56px;height:56px;border-radius:14px;object-fit:cover;flex-shrink:0;background:var(--panel-2);border:1px solid var(--border)}
+.icon{width:54px;height:54px;border-radius:14px;object-fit:cover;flex-shrink:0;background:var(--panel-2);border:1px solid var(--border)}
 .body{flex:1;min-width:0}
-.name{font-size:1rem;font-weight:700;letter-spacing:-.01em;margin-bottom:3px;display:flex;align-items:center;gap:7px}
-.desc{color:var(--muted);font-size:.78rem;line-height:1.4;margin-bottom:9px;
+.name{font-size:1rem;font-weight:700;letter-spacing:-.01em;margin-bottom:3px;padding-right:34px;display:flex;align-items:center;gap:7px}
+.desc{color:var(--muted);font-size:.77rem;line-height:1.45;margin-bottom:9px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.meta{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-size:.68rem;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;font-weight:600}
+.meta{display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:.68rem;padding:3px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;font-weight:600}
 .chip.ver{color:var(--text);background:var(--panel-2)}
 .chip.adult{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%, transparent)}
 .chip.mature{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%, transparent)}
 .chip.everyone{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%, transparent)}
 .chip.status.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%, transparent)}
 .chip.status.down{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%, transparent)}
-.site{color:var(--muted);text-decoration:none;font-size:1rem;padding:8px;border-radius:10px;transition:.15s;align-self:flex-start}
-.site:hover{color:var(--accent);background:var(--panel-2)}
+.site{position:absolute;top:6px;right:6px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);text-decoration:none;font-size:1rem;border-radius:10px;transition:.15s}
+.site:hover{color:var(--link);background:var(--panel-2)}
 .empty{display:none;text-align:center;color:var(--muted);padding:48px 0;font-size:.92rem}
 .notice{margin:8px 0 4px;padding:20px 22px;border-radius:var(--radius);text-align:center;
   border:1px solid color-mix(in srgb,var(--down) 45%, var(--border));
@@ -94,69 +128,385 @@ h1 .grad{background:linear-gradient(92deg,var(--accent),var(--accent-2));-webkit
 .notice strong{font-size:1.02rem;letter-spacing:-.01em}
 .notice p{color:var(--muted);font-size:.87rem;margin:8px auto 14px;max-width:56ch}
 .notice p.small{font-size:.78rem;margin:12px 0 0}
-.repo.moved{opacity:.68}
-.chip.moved{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%, transparent)}
-.section-title{font-size:.78rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:700;margin:8px 0 14px}
-.repo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.repo{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px;transition:.15s;text-decoration:none;display:block}
-.repo:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 40%, var(--border));box-shadow:var(--shadow)}
-.repo h3{font-size:1.15rem;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
-.repo p{color:var(--muted);font-size:.85rem;margin:9px 0 16px}
-.repo .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.thumbs{display:flex;margin:16px 0 0}
-.thumbs img{width:34px;height:34px;border-radius:10px;border:2px solid var(--panel);margin-left:-9px;background:var(--panel-2)}
-.thumbs img:first-child{margin-left:0}
-.thumbs .more{width:34px;height:34px;border-radius:10px;border:2px solid var(--panel);margin-left:-9px;background:var(--panel-2);
-  display:grid;place-items:center;font-size:.66rem;color:var(--muted);font-weight:700}
-code{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:3px 8px;font-size:.8rem}
+code{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:3px 8px;font-size:.78rem;overflow-wrap:anywhere}
 footer{margin-top:56px;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.9}
-footer a{color:var(--accent);text-decoration:none}
-@media (max-width:520px){.wrap{padding:36px 16px 72px}.toolbar{position:static}}
+footer a{color:var(--link);text-decoration:none}
+footer a:hover{text-decoration:underline}
+.repo-urls{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:4px 0 8px}
+@media (max-width:560px){
+  .wrap{padding:36px 16px 72px}
+  .cta{flex-direction:column;align-items:stretch}
+  .cta .btn{width:100%;padding:13px 16px;font-size:.9rem}
+  .toolbar{position:static}
+  .info-box{padding:18px}
+  .card{padding:14px;gap:12px}
+  .icon{width:48px;height:48px;border-radius:12px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="hero">
-    <img class="logo" src="./paperback-logo.svg" alt="Paperback" width="78" height="78">
-
-    <h1>Nopools <span class="grad">Extensions</span></h1>
-    <p class="tagline">Indonesian Paperback 0.8 extensions by <a href="https://github.com/naufaljct48">NaufalJCT48</a></p>
+    <div class="brand">
+      <img class="logo" src="./paperback-logo.svg" alt="" width="34" height="34">
+      <span>Nopools</span>
+    </div>
+    <h1>Komik bahasa Indonesia di iPhone dan iPad</h1>
+    <p class="tagline">20 source manga, manhwa, dan manhua untuk aplikasi Paperback.</p>
+    <div class="cta">
+      <a class="btn primary" href="paperback://addRepo?displayName=Nopools%20(0.9)&amp;url=https%3A%2F%2Fnaufaljct48.github.io%2Fnopools-ext%2F0.9">Pasang untuk Paperback 0.9</a>
+      <a class="btn ghost" href="paperback://addRepo?displayName=Nopools%20Omakase%20(0.8)&amp;url=https%3A%2F%2Fnaufaljct48.github.io%2Fnopools-ext%2Fomakase">Pasang untuk Paperback 0.8</a>
+    </div>
+    <p class="hero-note">Baru pasang atau update Paperback dari App Store? Pilih&nbsp;0.9. Versinya tertulis di Settings Paperback, di bawah logo.</p>
+    <p class="hero-note">Belum punya aplikasinya? <a href="https://apps.apple.com/app/id1626613373" target="_blank" rel="noopener">Ambil Paperback di App Store</a></p>
     <div class="stats">
-      <span class="stat"><b>2</b> repositories</span>
-      <span class="stat"><b>40</b> sources</span>
-      <span class="stat">updated <b>December 14, 2026</b></span>
+      <span class="stat"><b>20</b> source</span>
+      <span class="stat"><span class="dot ok"></span><b>20</b> jalan</span>
+      <span class="stat"><b>5</b> khusus 18+</span>
+      <span class="stat">diperbarui <b>29 Desember 2026</b></span>
     </div>
   </header>
 
+  <section class="info-box">
+    <h2>Cara pasang</h2>
+    <ol>
+      <li>Pasang Paperback dari App Store.</li>
+      <li>Buka halaman ini di iPhone atau iPad, lalu tekan tombol sesuai versi Paperback kamu.</li>
+      <li>Di Paperback, buka Settings, lalu Extensions. Pilih Nopools dan pasang source yang kamu mau.</li>
+    </ol>
+  </section>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Cari source" autocomplete="off" aria-label="Cari source">
+    </div>
+    <div class="filters" role="group" aria-label="Filter source">
+      <button class="chip-btn" data-filter="all" aria-pressed="true">Semua</button>
+      <button class="chip-btn" data-filter="ok" aria-pressed="false">Jalan</button>
+      <button class="chip-btn" data-filter="down" aria-pressed="false">Mati</button>
+      <button class="chip-btn" data-filter="everyone" aria-pressed="false">Semua umur</button>
+      <button class="chip-btn" data-filter="adult" aria-pressed="false">18+</button>
+    </div>
+  </div>
+
   <main>
-    <p class="section-title">Repositories</p>
-    <div class="repo-grid">
-      <div class="repo moved">
-        <h3>Mangastream <span class="chip ver">0.8</span> <span class="chip moved">moved → Omakase</span></h3>
-        <p>20 sources · <span class="dot ok"></span>20 working · updated August 17, 2026</p>
-        <div class="row">
-          <a class="btn ghost" href="paperback://addRepo?displayName=Nopools%20Mangastream%20(0.8)&url=https%3A%2F%2Fnaufaljct48.github.io%2Fnopools-ext%2Fmangastream">＋ Add to Paperback</a>
-          <a class="btn ghost" href="https://naufaljct48.github.io/nopools-ext/mangastream/">Browse sources</a>
+    <div class="grid" id="grid">
+      <article class="card" data-name="ainzscans" data-rating="everyone" data-status="ok">
+        <img class="icon" src="./omakase/AinzScan/includes/icon.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">AinzScans <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari AinzScans.</p>
+          <div class="meta">
+            <span class="chip ver">v4.0.1</span>
+            <span class="chip everyone">Semua umur</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
         </div>
-        <div class="thumbs"><img src="./mangastream/AinzScan/includes/icon.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./mangastream/Comick/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./mangastream/DoujinDesu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./mangastream/Ikiru/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./mangastream/Kanzenin/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./mangastream/Kiryuu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="more">+14</span></div>
-      </div>
-      <div class="repo">
-        <h3>Omakase <span class="chip ver">0.8</span></h3>
-        <p>20 sources · <span class="dot ok"></span>18 working · <span class="dot down"></span>2 down · updated December 14, 2026</p>
-        <div class="row">
-          <a class="btn primary" href="paperback://addRepo?displayName=Nopools%20Omakase%20(0.8)&url=https%3A%2F%2Fnaufaljct48.github.io%2Fnopools-ext%2Fomakase">＋ Add to Paperback</a>
-          <a class="btn ghost" href="https://naufaljct48.github.io/nopools-ext/omakase/">Browse sources</a>
+        <a class="site" href="https://v1.ainzscans.uk" target="_blank" rel="noopener" title="Buka AinzScans" aria-label="Buka AinzScans">↗</a>
+      </article>
+      <article class="card" data-name="apkomik" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/ApKomik/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">APKOMIK <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari APKOMIK.</p>
+          <div class="meta">
+            <span class="chip ver">v3.1.5</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
         </div>
-        <div class="thumbs"><img src="./omakase/AinzScan/includes/icon.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./omakase/Comick/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./omakase/DoujinDesu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./omakase/Ikiru/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./omakase/Kanzenin/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><img src="./omakase/Kiryuu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="more">+14</span></div>
-      </div>
+        <a class="site" href="https://01.apkomik.com" target="_blank" rel="noopener" title="Buka APKOMIK" aria-label="Buka APKOMIK">↗</a>
+      </article>
+      <article class="card" data-name="bacakomik" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/BacaKomik/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">BacaKomik <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari BacaKomik.</p>
+          <div class="meta">
+            <span class="chip ver">v1.0.0</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://bacakomik.cx" target="_blank" rel="noopener" title="Buka BacaKomik" aria-label="Buka BacaKomik">↗</a>
+      </article>
+      <article class="card" data-name="comick" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/Comick/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Comick <span aria-hidden="true">🌐</span></h3>
+          <p class="desc">Baca komik dalam 19 bahasa dari Comick, termasuk Indonesia dan Inggris.</p>
+          <div class="meta">
+            <span class="chip ver">v1.0.2</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://comick.live" target="_blank" rel="noopener" title="Buka Comick" aria-label="Buka Comick">↗</a>
+      </article>
+      <article class="card" data-name="doujindesu" data-rating="adult" data-status="ok">
+        <img class="icon" src="./omakase/DoujinDesu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">DoujinDesu <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca komik dewasa bahasa Indonesia dari DoujinDesu. Khusus 18+.</p>
+          <div class="meta">
+            <span class="chip ver">v6.0.5</span>
+            <span class="chip adult">18+</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://doujin.desu.xxx" target="_blank" rel="noopener" title="Buka DoujinDesu" aria-label="Buka DoujinDesu">↗</a>
+      </article>
+      <article class="card" data-name="ikiru" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/Ikiru/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Ikiru <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari Ikiru.</p>
+          <div class="meta">
+            <span class="chip ver">v3.0.2</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://v1.ikiru.ws" target="_blank" rel="noopener" title="Buka Ikiru" aria-label="Buka Ikiru">↗</a>
+      </article>
+      <article class="card" data-name="kanzenin" data-rating="adult" data-status="ok">
+        <img class="icon" src="./omakase/Kanzenin/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Kanzenin <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca komik dewasa bahasa Indonesia dari Kanzenin. Khusus 18+.</p>
+          <div class="meta">
+            <span class="chip ver">v3.2.7</span>
+            <span class="chip adult">18+</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://kanzenin.info" target="_blank" rel="noopener" title="Buka Kanzenin" aria-label="Buka Kanzenin">↗</a>
+      </article>
+      <article class="card" data-name="kiryuu" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/Kiryuu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Kiryuu <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari Kiryuu.</p>
+          <div class="meta">
+            <span class="chip ver">v2.2.14</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://v8.kiryuu.to" target="_blank" rel="noopener" title="Buka Kiryuu" aria-label="Buka Kiryuu">↗</a>
+      </article>
+      <article class="card" data-name="komikindotop" data-rating="adult" data-status="ok">
+        <img class="icon" src="./omakase/KomikIndoTop/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">KomikIndoTop <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca komik dewasa bahasa Indonesia dari KomikIndoTop. Khusus 18+.</p>
+          <div class="meta">
+            <span class="chip ver">v3.1.8</span>
+            <span class="chip adult">18+</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://komikindo.blog" target="_blank" rel="noopener" title="Buka KomikIndoTop" aria-label="Buka KomikIndoTop">↗</a>
+      </article>
+      <article class="card" data-name="komikstation" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/KomikStation/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">KomikStation <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikStation.</p>
+          <div class="meta">
+            <span class="chip ver">v3.1.5</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://komikstation.org" target="_blank" rel="noopener" title="Buka KomikStation" aria-label="Buka KomikStation">↗</a>
+      </article>
+      <article class="card" data-name="komiktap" data-rating="adult" data-status="ok">
+        <img class="icon" src="./omakase/KomikTap/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">KomikTap <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca komik dewasa bahasa Indonesia dari KomikTap. Khusus 18+.</p>
+          <div class="meta">
+            <span class="chip ver">v6.1.11</span>
+            <span class="chip adult">18+</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://komiktap.info" target="_blank" rel="noopener" title="Buka KomikTap" aria-label="Buka KomikTap">↗</a>
+      </article>
+      <article class="card" data-name="komiku" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/Komiku/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Komiku <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari Komiku.</p>
+          <div class="meta">
+            <span class="chip ver">v2.0.0</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://komiku.to" target="_blank" rel="noopener" title="Buka Komiku" aria-label="Buka Komiku">↗</a>
+      </article>
+      <article class="card" data-name="komikuasia" data-rating="everyone" data-status="ok">
+        <img class="icon" src="./omakase/KomikuAsia/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">KomikuAsia <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikuAsia.</p>
+          <div class="meta">
+            <span class="chip ver">v5.0.1</span>
+            <span class="chip everyone">Semua umur</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://02.komiku.asia" target="_blank" rel="noopener" title="Buka KomikuAsia" aria-label="Buka KomikuAsia">↗</a>
+      </article>
+      <article class="card" data-name="lumoskomik" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/LumosKomik/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">LumosKomik <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari LumosKomik.</p>
+          <div class="meta">
+            <span class="chip ver">v1.0.6</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://01.lumosgg.top" target="_blank" rel="noopener" title="Buka LumosKomik" aria-label="Buka LumosKomik">↗</a>
+      </article>
+      <article class="card" data-name="mangasusu" data-rating="adult" data-status="ok">
+        <img class="icon" src="./omakase/Mangasusu/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Mangasusu <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca komik dewasa bahasa Indonesia dari Mangasusu. Khusus 18+.</p>
+          <div class="meta">
+            <span class="chip ver">v3.1.15</span>
+            <span class="chip adult">18+</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://mangasusuku.com" target="_blank" rel="noopener" title="Buka Mangasusu" aria-label="Buka Mangasusu">↗</a>
+      </article>
+      <article class="card" data-name="manhwalist" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/Manhwalist/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Manhwalist <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari Manhwalist.</p>
+          <div class="meta">
+            <span class="chip ver">v3.1.6</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://m1.manhwalist.my.id" target="_blank" rel="noopener" title="Buka Manhwalist" aria-label="Buka Manhwalist">↗</a>
+      </article>
+      <article class="card" data-name="mg komik" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/MGKomik/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">MG Komik <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari MG Komik.</p>
+          <div class="meta">
+            <span class="chip ver">v1.0.0</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://one.mgkomik.to" target="_blank" rel="noopener" title="Buka MG Komik" aria-label="Buka MG Komik">↗</a>
+      </article>
+      <article class="card" data-name="shinigami" data-rating="everyone" data-status="ok">
+        <img class="icon" src="./omakase/Shinigami/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Shinigami <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari Shinigami.</p>
+          <div class="meta">
+            <span class="chip ver">v1.3.1</span>
+            <span class="chip everyone">Semua umur</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://s2.shinigami.mx" target="_blank" rel="noopener" title="Buka Shinigami" aria-label="Buka Shinigami">↗</a>
+      </article>
+      <article class="card" data-name="voratoon" data-rating="mature" data-status="ok">
+        <img class="icon" src="./omakase/Voratoon/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">Voratoon <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari Voratoon.</p>
+          <div class="meta">
+            <span class="chip ver">v1.1.2</span>
+            <span class="chip mature">Mature</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://14.voratoon.com" target="_blank" rel="noopener" title="Buka Voratoon" aria-label="Buka Voratoon">↗</a>
+      </article>
+      <article class="card" data-name="westmanga" data-rating="everyone" data-status="ok">
+        <img class="icon" src="./omakase/WestManga/includes/icon.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="body">
+          <h3 class="name">WestManga <span aria-hidden="true">🇮🇩</span></h3>
+          <p class="desc">Baca manga, manhwa, dan manhua bahasa Indonesia dari WestManga.</p>
+          <div class="meta">
+            <span class="chip ver">v1.2.1</span>
+            <span class="chip everyone">Semua umur</span>
+            <span class="chip status ok">● Jalan</span>
+          </div>
+        </div>
+        <a class="site" href="https://v1.westmanga.my" target="_blank" rel="noopener" title="Buka WestManga" aria-label="Buka WestManga">↗</a>
+      </article>
+    </div>
+    <p class="empty" id="empty">Tidak ada source yang cocok.</p>
+
+    <div class="info-stack">
+      <section class="info-box">
+        <h2>Sampul buram di Paperback 0.9?</h2>
+        <p>Paperback 0.9 memburamkan sampul 18+ dan sampul yang ratingnya tidak diketahui. Kalau semua sampul buram, kamu masih memakai source 0.8. Tambahkan repo 0.9 dari tombol di atas, lalu pasang source-nya dari sana.</p>
+        <p>Untuk sampul 18+, buka Settings iPhone, lalu Apps, lalu Paperback, dan nyalakan Content Settings. Setelah itu buka Settings di Paperback, lalu General Settings, dan atur Library Content Settings serta Search Content Settings.</p>
+      </section>
+
+      <section class="info-box">
+        <h2>Source tidak kebuka?</h2>
+        <p>Coba ganti DNS dulu. Beberapa provider internet di Indonesia memblokir situs komik, jadi source terlihat mati padahal situsnya hidup. Aplikasi 1.1.1.1 dari Cloudflare biasanya cukup.</p>
+        <p>Muncul pesan Cloudflare? Di Paperback 0.9, tekan banner di bagian atas. Di 0.8, buka halaman depan source itu, lalu tekan ikon awan.</p>
+        <p>Masih error? Tulis di <a href="https://github.com/naufaljct48/nopools-ext/issues">GitHub Issues</a>: nama source, judul komik, chapter yang bermasalah, dan versi Paperback kamu.</p>
+      </section>
     </div>
   </main>
 
   <footer>
-    <p>Tap <b>Add to Paperback</b> on the device that runs the app, or paste the repository URL into Paperback → Settings → Extensions.</p>
-    <p><a href="https://github.com/naufaljct48/nopools-ext">GitHub</a> · <a href="https://github.com/naufaljct48/nopools-ext/issues">Report an issue</a> · GPL-3.0</p>
+    <p>Alamat repo, kalau tombolnya tidak membuka Paperback:</p>
+    <p class="repo-urls"><span>Paperback 0.9: <code>https://naufaljct48.github.io/nopools-ext/0.9</code></span> <span>Paperback 0.8: <code>https://naufaljct48.github.io/nopools-ext/omakase</code></span></p>
+    <p>Masih memakai repo lama Nopools Mangastream? Tambahkan alamat di atas, repo lama sudah tidak diperbarui.</p>
+    <p><a href="https://github.com/naufaljct48/nopools-ext">GitHub</a> · <a href="https://github.com/naufaljct48/nopools-ext/issues">Lapor error</a> · <a href="https://github.com/naufaljct48/nopools-ext/blob/omakase/LICENSE">GPL-3.0</a></p>
+    <p lang="en">Indonesian manga, manhwa and manhua sources for Paperback on iOS, plus multi-language Comick.</p>
   </footer>
 </div>
+<script>
+(function(){
+  var cards=[].slice.call(document.querySelectorAll('.card'));
+  var q=document.getElementById('q'),empty=document.getElementById('empty');
+  var buttons=[].slice.call(document.querySelectorAll('.chip-btn'));
+  var filter='all';
+  function apply(){
+    var term=(q.value||'').trim().toLowerCase(),shown=0;
+    cards.forEach(function(card){
+      var matchTerm=!term||card.dataset.name.indexOf(term)>-1;
+      var matchFilter=filter==='all'
+        ||(filter==='ok'||filter==='down'?card.dataset.status===filter:card.dataset.rating===filter);
+      var show=matchTerm&&matchFilter;
+      card.style.display=show?'':'none';
+      if(show)shown++;
+    });
+    empty.style.display=shown?'none':'block';
+  }
+  q.addEventListener('input',apply);
+  buttons.forEach(function(button){
+    button.addEventListener('click',function(){
+      filter=button.dataset.filter;
+      buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b===button))});
+      apply();
+    });
+  });
+})();
+</script>
 </body>
 </html>

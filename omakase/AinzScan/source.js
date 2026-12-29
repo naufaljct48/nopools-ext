@@ -730,7 +730,7 @@ var _Sources = (() => {
   var import_types = __toESM(require_lib());
 
   // src/AinzScan/AinzScanHelper.ts
-  var BASE_URL = "https://v3.ainzscans01.com";
+  var BASE_URL = "https://v1.ainzscans.uk";
   var PORTAL_URL = "https://www.ainzscans.net/";
   var createRequestObject = (requestObj, baseUrl = BASE_URL) => {
     const url = requestObj?.url ?? "";
@@ -754,9 +754,12 @@ var _Sources = (() => {
   var normalizeUrl = (url, baseUrl = BASE_URL) => {
     const trimmed = String(url ?? "").trim();
     if (!trimmed) return "";
-    if (trimmed.startsWith("http://")) return `https://${trimmed.slice("http://".length)}`;
-    if (trimmed.startsWith("https://")) return trimmed;
-    if (trimmed.startsWith("//")) return `https:${trimmed}`;
+    const absolute = trimmed.startsWith("http://") ? `https://${trimmed.slice("http://".length)}` : trimmed.startsWith("//") ? `https:${trimmed}` : trimmed;
+    const match = absolute.match(/^https:\/\/([^/]+)(\/api\/uploads\/.*)$/i);
+    if (match?.[1] && match[2] && match[1].toLowerCase().includes("ainzscans")) {
+      return `${baseUrl}${match[2]}`;
+    }
+    if (absolute.startsWith("https://")) return absolute;
     if (trimmed.startsWith("/uploads/")) return `${baseUrl}/api${trimmed}`;
     if (trimmed.startsWith("/")) return `${baseUrl}${trimmed}`;
     return `${baseUrl}/${trimmed}`;
@@ -945,9 +948,9 @@ var _Sources = (() => {
     return out;
   };
   var AinzScanInfo = {
-    version: "4.0.0",
+    version: "4.0.1",
     name: "AinzScans",
-    description: `Extension that pulls manga from ${BASE_URL} (API-based)`,
+    description: "Baca manga, manhwa, dan manhua bahasa Indonesia dari AinzScans.",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
     icon: "icon.jpg",
@@ -989,10 +992,17 @@ var _Sources = (() => {
         const req = createRequestObject({ url: PORTAL_URL, headers: { "Accept": "text/html,*/*" } }, this.activeBase);
         const res = await this.requestManager.schedule(req, 1);
         const html = String(res.data ?? "");
-        const match = html.match(/https?:\/\/v\d+\.ainzscans\d*\.[a-z]+/i);
-        return match ? match[0].replace(/\/+$/, "") : null;
+        const matches = html.match(/https?:\/\/v\d+\.ainzscans\d*\.[a-z]+/gi) ?? [];
+        const candidates = [];
+        for (const m of matches) {
+          const clean = m.replace(/\/+$/, "");
+          if (clean !== this.activeBase && !candidates.includes(clean)) {
+            candidates.push(clean);
+          }
+        }
+        return candidates;
       } catch {
-        return null;
+        return [];
       }
     }
     async apiGet(pathAndQuery) {
@@ -1009,11 +1019,18 @@ Please go to the homepage of <${base}> and press the cloud icon.`);
         return await tryFetch(this.activeBase);
       } catch (err) {
         if (String(err?.message ?? "").includes("CLOUDFLARE BYPASS")) throw err;
-        const portalBase = await this.discoverPortalBase();
-        if (portalBase && portalBase !== this.activeBase) {
-          const data = await tryFetch(portalBase);
-          this.activeBase = portalBase;
-          return data;
+        const candidates = await this.discoverPortalBase();
+        for (const portalBase of candidates) {
+          try {
+            const data = await tryFetch(portalBase);
+            this.activeBase = portalBase;
+            return data;
+          } catch (portalErr) {
+            if (String(portalErr?.message ?? "").includes("CLOUDFLARE BYPASS")) {
+              this.activeBase = portalBase;
+              throw portalErr;
+            }
+          }
         }
         throw err;
       }

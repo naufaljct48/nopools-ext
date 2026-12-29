@@ -739,7 +739,7 @@ var _Sources = (() => {
     "https://voratoon.me/",
     "https://voratoon.id/"
   ];
-  var DEFAULT_RUN_API_ACTION = "40c8a8edbcb0200dcadd89e7bc96684b7a5153e8ab";
+  var DEFAULT_RUN_API_ACTION = "401aa93d9a7dc67b5455eb4cc63bbebf4b50c6fec8";
   var DEFAULT_UNLOCK_PAGES_ACTION = "603e8cd8a82ce1bd958c99197d5816de779f853c41";
   var isPresignHost = (url) => /:\/\/cvr\.voratoon\.[a-z]+/i.test(url);
   var createRequestObject = (requestObj, baseUrl = BASE_URL) => {
@@ -887,7 +887,13 @@ var _Sources = (() => {
       }
     }
     if (titles.length === 0) titles.push(mangaId);
-    const genreTags = (mangaData.genres ?? []).map((genre) => String(genre?.data?.name ?? "").trim()).filter((name) => name).map((name) => App.createTag({ id: name, label: name }));
+    const genreTags = [];
+    for (const genre of mangaData.genres ?? []) {
+      const name = String(genre?.data?.name ?? "").trim();
+      const id = genre?.id;
+      if (!name || id === void 0 || id === null) continue;
+      genreTags.push(App.createTag({ id: `genre:${id}`, label: name }));
+    }
     return App.createSourceManga({
       id: mangaId,
       mangaInfo: App.createMangaInfo({
@@ -1003,15 +1009,15 @@ var _Sources = (() => {
   // src/Voratoon/Voratoon.ts
   var PAGE_SIZE = 24;
   var VoratoonInfo = {
-    version: "1.1.1",
+    version: "1.1.2",
     name: "Voratoon",
     icon: "icon.png",
     author: "NaufalJCT48",
     authorWebsite: "https://github.com/naufaljct48",
-    description: "Extension that pulls manga from Voratoon (API-based)",
+    description: "Baca manga, manhwa, dan manhua bahasa Indonesia dari Voratoon.",
     contentRating: import_types.ContentRating.MATURE,
     websiteBaseURL: BASE_URL,
-    sourceTags: [{ text: "Indonesian", type: import_types.BadgeColor.GREY }],
+    sourceTags: [{ text: "Indonesia", type: import_types.BadgeColor.GREY }],
     intents: import_types.SourceIntents.MANGA_CHAPTERS | import_types.SourceIntents.HOMEPAGE_SECTIONS | import_types.SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | import_types.SourceIntents.SETTINGS_UI
   };
   var getTagValues = (query, prefix) => {
