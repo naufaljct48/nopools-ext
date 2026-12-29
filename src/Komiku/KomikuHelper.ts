@@ -1,101 +1,123 @@
 import { Request } from '@paperback/types'
+import { decode as decodeHTMLEntity } from 'html-entities'
 
-export const BASE_URL = 'https://komiku.org'
-export const API_URL = 'https://api.komiku.org'
+export const BASE_URL = 'https://komiku.to'
+export const API_URL = `${BASE_URL}/api`
 
 export const createRequestObject = (requestObj: any): Request => {
-    const url = requestObj.url || ''
-    const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test(url) ||
-        url.includes('thumbnail.komiku.org') ||
-        url.includes('img.komiku.org')
+    const url = String(requestObj?.url ?? '')
+    const isImage = /\.(png|jpe?g|webp|gif|avif)$/i.test(url.split('?')[0] ?? '') ||
+        url.includes('image.komiku.to')
 
-    const headers: Record<string, string> = isImage
-        ? {
-            'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-            'Referer': `${BASE_URL}/`,
-        }
-        : {
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Origin': BASE_URL,
-            'Referer': `${BASE_URL}/`,
-            'Accept-Language': 'en-US,en;q=0.9,id;q=0.8',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
-        }
+    const headers: Record<string, string> = {
+        'Accept': isImage
+            ? 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
+            : 'application/json, text/plain, */*',
+        'Referer': `${BASE_URL}/`,
+        ...(isImage ? {} : { 'Origin': BASE_URL }),
+        'Accept-Language': 'en-US,en;q=0.9,id;q=0.8'
+    }
 
     return App.createRequest({
         method: 'GET',
         ...requestObj,
         headers: {
             ...headers,
-            ...(requestObj.headers ?? {})
+            ...(requestObj?.headers ?? {})
         }
     })
 }
 
-// Komiku listings link whichever crop suits their own layout — often the landscape
-// banner (?resize=450,235 / 240,150). thumbnail.komiku.org crops from the original,
-// so asking for a 2:3 box gives a cover-shaped image instead of a stretched banner.
-export const toCoverUrl = (url: string): string => {
-    if (!url) return ''
-    const path = url.split('?')[0] ?? ''
-    return path ? `${path}?resize=225,320` : ''
+export const normalizeUrl = (url: any): string => {
+    const trimmed = String(url ?? '').trim()
+    if (!trimmed) return ''
+    if (trimmed.startsWith('http://')) return `https://${trimmed.slice('http://'.length)}`
+    if (trimmed.startsWith('https://')) return trimmed
+    if (trimmed.startsWith('//')) return `https:${trimmed}`
+    if (trimmed.startsWith('/')) return `${BASE_URL}${trimmed}`
+    return `${BASE_URL}/${trimmed}`
 }
 
-export const decodeHTMLEntity = (str: string): string => {
+export const pickThumbnail = (thumbnail: any): string => {
+    if (!thumbnail) return ''
+    if (typeof thumbnail === 'string') return normalizeUrl(thumbnail)
+
+    const variants = thumbnail.variants
+    if (variants && typeof variants === 'object') {
+        let bestUrl = ''
+        let bestWidth = -1
+        for (const [key, val] of Object.entries(variants)) {
+            if (typeof val !== 'string' || !val.trim()) continue
+            const widthMatch = key.match(/(\d+)/)
+            const width = widthMatch?.[1] ? parseInt(widthMatch[1], 10) : 0
+            if (width > bestWidth) {
+                bestWidth = width
+                bestUrl = val
+            }
+        }
+        if (bestUrl) return normalizeUrl(bestUrl)
+    }
+
+    return normalizeUrl(thumbnail.url || thumbnail.src || '')
+}
+
+export const cleanText = (raw: any): string => {
+    const str = String(raw ?? '')
     if (!str) return ''
-    return str
-        .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec)))
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'")
-        .replace(/&#x27;/g, "'")
-        .replace(/&#x2F;/g, '/')
+    return decodeHTMLEntity(
+        str
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/(p|div)>/gi, '\n')
+            .replace(/<[^>]+>/g, '')
+    )
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
 }
 
-export const stripTags = (html: string): string =>
-    html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
-
-export const cleanText = (html: string): string =>
-    decodeHTMLEntity(stripTags(html))
-
-export const parseStatus = (status: string): string => {
-    const s = status.toLowerCase()
-    if (s.includes('ongoing') || s.includes('berlangsung')) return 'Ongoing'
-    if (s.includes('end') || s.includes('tamat') || s.includes('completed')) return 'Completed'
-    if (s.includes('hiatus')) return 'Hiatus'
-    return 'Unknown'
+export const parseStatus = (status: any): string => {
+    const raw = typeof status === 'object' ? (status?.slug ?? status?.name ?? '') : status
+    switch (String(raw ?? '').toLowerCase().trim()) {
+        case 'ongoing':
+        case 'berlangsung':
+            return 'Ongoing'
+        case 'completed':
+        case 'end':
+        case 'tamat':
+            return 'Completed'
+        case 'hiatus':
+            return 'Hiatus'
+        case 'dropped':
+        case 'cancelled':
+            return 'Dropped'
+        default:
+            return 'Unknown'
+    }
 }
 
-// Converts relative date strings like "3 hari lalu" to Date
-export const convertRelativeDate = (timeStr: string): Date => {
-    const now = new Date()
-    const s = timeStr.toLowerCase().trim()
+export const parseTimestamp = (val: any): Date => {
+    if (typeof val === 'number' && val > 0) {
+        return new Date(val > 1e12 ? val : val * 1000)
+    }
+    if (typeof val === 'string' && val.trim()) {
+        const date = new Date(val)
+        if (!isNaN(date.getTime())) return date
+    }
+    return new Date()
+}
 
-    if (/baru saja|just now/i.test(s)) return now
+// Keep the legacy "<slug>-chapter-<n>" id shape (with "." replaced by "-") so read markers survive the rewrite
+export const buildChapterId = (mangaId: string, chapterNumber: number | string): string => {
+    const numPart = String(chapterNumber).trim().replace(/\./g, '-')
+    return `${mangaId}-chapter-${numPart}`
+}
 
-    const m = s.match(/(\d+)\s*(menit|minute|min)/)
-    if (m?.[1]) return new Date(now.getTime() - parseInt(m[1]) * 60 * 1000)
-
-    const h = s.match(/(\d+)\s*(jam|hour|hr)/)
-    if (h?.[1]) return new Date(now.getTime() - parseInt(h[1]) * 3600 * 1000)
-
-    const d = s.match(/(\d+)\s*(hari|day)/)
-    if (d?.[1]) return new Date(now.getTime() - parseInt(d[1]) * 86400 * 1000)
-
-    const w = s.match(/(\d+)\s*(minggu|week)/)
-    if (w?.[1]) return new Date(now.getTime() - parseInt(w[1]) * 7 * 86400 * 1000)
-
-    const mo = s.match(/(\d+)\s*(bulan|month)/)
-    if (mo?.[1]) return new Date(now.getTime() - parseInt(mo[1]) * 30 * 86400 * 1000)
-
-    const y = s.match(/(\d+)\s*(tahun|year)/)
-    if (y?.[1]) return new Date(now.getTime() - parseInt(y[1]) * 365 * 86400 * 1000)
-
-    // Try DD/MM/YYYY format
-    const dmy = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)
-    if (dmy?.[1] && dmy[2] && dmy[3]) return new Date(parseInt(dmy[3]), parseInt(dmy[2]) - 1, parseInt(dmy[1]))
-
-    return now
+export const extractChapterNumber = (chapterId: string): string => {
+    const cleaned = chapterId.trim().replace(/\/+$/, '')
+    const match = cleaned.match(/(?:^|-)chapter-(\d+)(?:[-.](\d+))?$/i)
+    if (!match?.[1]) {
+        throw new Error(`Invalid chapterId format: ${chapterId}`)
+    }
+    const intPart = String(parseInt(match[1], 10))
+    return match[2] !== undefined ? `${intPart}.${match[2]}` : intPart
 }
