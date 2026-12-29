@@ -8,6 +8,7 @@ import {
     HomeSection,
     HomeSectionType,
     PagedResults,
+    PartialSourceManga,
     Request,
     Response,
     SearchRequest,
@@ -37,20 +38,19 @@ import {
 } from './ComickParser'
 
 const SEARCH_PAGE_SIZE = 30
-const UPDATES_PAGE_SIZE = 100
-const MAX_CHAPTER_PAGES = 25
+const MAX_CHAPTER_PAGES = 100
 
 export const ComickInfo: SourceInfo = {
-    version: '1.0.1',
+    version: '1.0.2',
     name: 'Comick',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls comics from Comick (multi-language, comick.live with comick.art fallback)',
+    description: 'Baca komik dalam 19 bahasa dari Comick, termasuk Indonesia dan Inggris.',
     contentRating: ContentRating.MATURE,
     websiteBaseURL: DEFAULT_DOMAIN,
     sourceTags: [
-        { text: 'Multi-Language', type: BadgeColor.BLUE }
+        { text: 'Multi-bahasa', type: BadgeColor.BLUE }
     ],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI
 }
@@ -69,9 +69,10 @@ const getTagValues = (query: SearchRequest, prefix: string): string[] => {
 
 export class Comick extends Source {
     stateManager = App.createSourceStateManager()
+    private seenUpdateSlugs = new Set<string>()
 
     requestManager = App.createRequestManager({
-        requestsPerSecond: 1,
+        requestsPerSecond: 3,
         requestTimeout: 20000,
         interceptor: {
             interceptRequest: async (request: Request): Promise<Request> => {
@@ -237,7 +238,7 @@ export class Comick extends Source {
             { id: 'new_follow_7', title: 'Most Followed New Comics (7 days)', path: '/api/comics/top?days=7&type=most_follow_new', type: HomeSectionType.singleRowNormal, more: false },
             { id: 'new_follow_30', title: 'Most Followed New Comics (1 month)', path: '/api/comics/top?days=30&type=most_follow_new', type: HomeSectionType.singleRowNormal, more: false },
             { id: 'new_follow_90', title: 'Most Followed New Comics (3 months)', path: '/api/comics/top?days=90&type=most_follow_new', type: HomeSectionType.singleRowNormal, more: false },
-            { id: 'updates', title: 'Updates', path: '/api/chapters/latest?order=new&page=1', type: HomeSectionType.singleRowNormal, more: true }
+            { id: 'updates', title: 'Updates', path: '/api/chapters/latest?order=new', type: HomeSectionType.singleRowNormal, more: true }
         ]
 
         for (const item of sections) {
@@ -269,15 +270,33 @@ export class Comick extends Source {
             throw new Error(`View more not supported for section: ${homepageSectionId}`)
         }
 
-        // `page=N` is what actually walks this feed — the cursor variant re-serves rows
-        // it already returned, and dropping the param entirely yields a short list
-        const page: number = metadata?.page ?? 1
-        const data = await this.fetchJson(`/api/chapters/latest?order=new&page=${page}`)
-        const results = parseMangaList(data?.data ?? [])
+        // /api/chapters/latest?order=new ignores page= and paginates via next_cursor
+        let cursor: string | undefined = metadata?.cursor
+        if (!cursor) {
+            this.seenUpdateSlugs.clear()
+        }
+
+        const results: PartialSourceManga[] = []
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const path = cursor
+                ? `/api/chapters/latest?order=new&cursor=${encodeURIComponent(cursor)}`
+                : '/api/chapters/latest?order=new'
+            const data = await this.fetchJson(path)
+            const pageItems = parseMangaList(data?.data ?? [])
+            for (const item of pageItems) {
+                if (this.seenUpdateSlugs.has(item.mangaId)) continue
+                this.seenUpdateSlugs.add(item.mangaId)
+                results.push(item)
+            }
+
+            const nextCursor = data?.next_cursor ? String(data.next_cursor) : undefined
+            cursor = nextCursor && nextCursor !== cursor ? nextCursor : undefined
+            if (results.length > 0 || !cursor) break
+        }
 
         return App.createPagedResults({
             results,
-            metadata: results.length >= UPDATES_PAGE_SIZE ? { page: page + 1 } : undefined
+            metadata: cursor ? { cursor } : undefined
         })
     }
 

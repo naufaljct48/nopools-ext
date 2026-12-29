@@ -38,9 +38,9 @@ const getTagValues = (query: SearchRequest, prefix: string): string[] => {
 }
 
 export const KomikuAsiaInfo: SourceInfo = {
-    version: '5.0.0',
+    version: '5.0.1',
     name: 'KomikuAsia',
-    description: `Extension that pulls manga from ${BASE_URL} (API-based)`,
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari KomikuAsia.',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
     icon: 'icon.png',

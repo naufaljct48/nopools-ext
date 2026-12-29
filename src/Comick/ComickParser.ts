@@ -28,18 +28,28 @@ export const parseMangaDetails = (html: string, mangaId: string): SourceManga =>
     }
     if (titles.length === 0) titles.push(mangaId)
 
-    const genreNames: string[] = []
-    const type = countryLabel(data.country)
-    if (type) genreNames.push(type)
-    if (data.content_rating === 'suggestive') genreNames.push('Suggestive')
-    if (data.content_rating === 'erotica') genreNames.push('Erotica')
-    if (data.demographic_name) genreNames.push(String(data.demographic_name))
-    for (const entry of toArray<any>(data.md_comic_md_genres)) {
-        const name = String(entry?.md_genres?.name ?? '').trim()
-        if (name && !genreNames.includes(name)) genreNames.push(name)
+    const tags: Tag[] = []
+    const seenTags = new Set<string>()
+    const addTag = (id: string, label: string): void => {
+        if (!id || !label || seenTags.has(id)) return
+        seenTags.add(id)
+        tags.push(App.createTag({ id, label }))
     }
 
-    const tags: Tag[] = genreNames.map(name => App.createTag({ id: name, label: name }))
+    const type = countryLabel(data.country)
+    const countryCode = String(data.country ?? '').trim().toLowerCase()
+    if (type && countryCode) addTag(`country:${countryCode === 'ko' ? 'kr' : countryCode}`, type)
+    if (data.content_rating === 'suggestive') addTag('Suggestive', 'Suggestive')
+    if (data.content_rating === 'erotica') addTag('Erotica', 'Erotica')
+    if (data.demographic_name) {
+        const demo = String(data.demographic_name).trim()
+        if (demo) addTag(demo, demo)
+    }
+    for (const entry of toArray<any>(data.md_comic_md_genres)) {
+        const name = String(entry?.md_genres?.name ?? '').trim()
+        const slug = String(entry?.md_genres?.slug ?? '').trim()
+        if (name) addTag(slug ? `genre:${slug}` : name, name)
+    }
 
     return App.createSourceManga({
         id: mangaId,
@@ -124,10 +134,12 @@ export const parseChapterDetails = (html: string, mangaId: string, chapterId: st
 // and /api/search
 export const parseMangaList = (items: any[]): PartialSourceManga[] => {
     const results: PartialSourceManga[] = []
+    const seen = new Set<string>()
 
     for (const item of toArray<any>(items)) {
         const mangaId = String(item?.slug ?? '')
-        if (!mangaId) continue
+        if (!mangaId || seen.has(mangaId)) continue
+        seen.add(mangaId)
 
         // Browse rows expose the latest chapter as `chapter_number`; the top
         // leaderboards carry no chapter info at all, so those stay subtitle-less

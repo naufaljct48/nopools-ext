@@ -70,9 +70,9 @@ export const parseMangaDetails = (html: string, mangaId: string): SourceManga =>
     const tags: Tag[] = []
     const genreMatches = html.matchAll(/<a[^>]*itemprop=["']genre["'][^>]*href=["'][^"']*\/genre\/([^/"']+)\/?["'][^>]*>([\s\S]*?)<\/a>/gi)
     for (const match of genreMatches) {
-        const id = String(match[1] ?? '').trim()
+        const slug = String(match[1] ?? '').trim()
         const label = decodeAndClean(match[2] ?? '')
-        if (id && label) tags.push({ id, label })
+        if (slug && label) tags.push({ id: `genre:${slug}`, label })
     }
 
     const tagSections: TagSection[] = []

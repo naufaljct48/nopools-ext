@@ -38,15 +38,15 @@ const getTagsByPrefix = (tags: Array<{ id: string }> | undefined, prefix: string
 }
 
 export const IkiruInfo: SourceInfo = {
-    version: '3.0.1',
+    version: '3.0.2',
     name: 'Ikiru',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls manga from Ikiru (API-based)',
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari Ikiru.',
     contentRating: ContentRating.MATURE,
     websiteBaseURL: WEBSITE_BASE,
-    sourceTags: [{ text: 'Indonesian', type: BadgeColor.GREY }],
+    sourceTags: [{ text: 'Indonesia', type: BadgeColor.GREY }],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI
 }
 

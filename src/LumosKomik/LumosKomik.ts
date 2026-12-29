@@ -52,15 +52,15 @@ const buildBrowseUrl = (params: Record<string, string | undefined>): string => {
 }
 
 export const LumosKomikInfo: SourceInfo = {
-    version: '1.0.5',
+    version: '1.0.6',
     name: 'LumosKomik',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls manga from LumosKomik',
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari LumosKomik.',
     contentRating: ContentRating.MATURE,
     websiteBaseURL: WEBSITE_BASE,
-    sourceTags: [{ text: 'Indonesian', type: BadgeColor.GREY }],
+    sourceTags: [{ text: 'Indonesia', type: BadgeColor.GREY }],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI
 }
 

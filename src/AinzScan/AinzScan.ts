@@ -38,9 +38,9 @@ const getTagValues = (query: SearchRequest, prefix: string): string[] => {
 }
 
 export const AinzScanInfo: SourceInfo = {
-    version: '4.0.0',
+    version: '4.0.1',
     name: 'AinzScans',
-    description: `Extension that pulls manga from ${BASE_URL} (API-based)`,
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari AinzScans.',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
     icon: 'icon.jpg',
@@ -77,15 +77,22 @@ export class AinzScan extends Source {
         }
     })
 
-    private async discoverPortalBase(): Promise<string | null> {
+    private async discoverPortalBase(): Promise<string[]> {
         try {
             const req = createRequestObject({ url: PORTAL_URL, headers: { 'Accept': 'text/html,*/*' } }, this.activeBase)
             const res = await this.requestManager.schedule(req, 1)
             const html = String(res.data ?? '')
-            const match = html.match(/https?:\/\/v\d+\.ainzscans\d*\.[a-z]+/i)
-            return match ? match[0].replace(/\/+$/, '') : null
+            const matches = html.match(/https?:\/\/v\d+\.ainzscans\d*\.[a-z]+/gi) ?? []
+            const candidates: string[] = []
+            for (const m of matches) {
+                const clean = m.replace(/\/+$/, '')
+                if (clean !== this.activeBase && !candidates.includes(clean)) {
+                    candidates.push(clean)
+                }
+            }
+            return candidates
         } catch {
-            return null
+            return []
         }
     }
 
@@ -103,11 +110,18 @@ export class AinzScan extends Source {
             return await tryFetch(this.activeBase)
         } catch (err: any) {
             if (String(err?.message ?? '').includes('CLOUDFLARE BYPASS')) throw err
-            const portalBase = await this.discoverPortalBase()
-            if (portalBase && portalBase !== this.activeBase) {
-                const data = await tryFetch(portalBase)
-                this.activeBase = portalBase
-                return data
+            const candidates = await this.discoverPortalBase()
+            for (const portalBase of candidates) {
+                try {
+                    const data = await tryFetch(portalBase)
+                    this.activeBase = portalBase
+                    return data
+                } catch (portalErr: any) {
+                    if (String(portalErr?.message ?? '').includes('CLOUDFLARE BYPASS')) {
+                        this.activeBase = portalBase
+                        throw portalErr
+                    }
+                }
             }
             throw err
         }

@@ -1,6 +1,6 @@
 import { Request } from '@paperback/types'
 
-export const BASE_URL = 'https://v3.ainzscans01.com'
+export const BASE_URL = 'https://v1.ainzscans.uk'
 export const PORTAL_URL = 'https://www.ainzscans.net/'
 
 export const createRequestObject = (requestObj: any, baseUrl: string = BASE_URL): Request => {
@@ -30,9 +30,16 @@ export const createRequestObject = (requestObj: any, baseUrl: string = BASE_URL)
 export const normalizeUrl = (url: string, baseUrl: string = BASE_URL): string => {
     const trimmed = String(url ?? '').trim()
     if (!trimmed) return ''
-    if (trimmed.startsWith('http://')) return `https://${trimmed.slice('http://'.length)}`
-    if (trimmed.startsWith('https://')) return trimmed
-    if (trimmed.startsWith('//')) return `https:${trimmed}`
+    const absolute = trimmed.startsWith('http://')
+        ? `https://${trimmed.slice('http://'.length)}`
+        : trimmed.startsWith('//')
+            ? `https:${trimmed}`
+            : trimmed
+    const match = absolute.match(/^https:\/\/([^/]+)(\/api\/uploads\/.*)$/i)
+    if (match?.[1] && match[2] && match[1].toLowerCase().includes('ainzscans')) {
+        return `${baseUrl}${match[2]}`
+    }
+    if (absolute.startsWith('https://')) return absolute
     if (trimmed.startsWith('/uploads/')) return `${baseUrl}/api${trimmed}`
     if (trimmed.startsWith('/')) return `${baseUrl}${trimmed}`
     return `${baseUrl}/${trimmed}`

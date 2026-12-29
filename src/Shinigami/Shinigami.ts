@@ -21,17 +21,17 @@ import { parseChapterDetails, parseChapterList, parseMangaDetails, parseMangaLis
 const PAGE_SIZE = 24
 
 export const ShinigamiInfo: SourceInfo = {
-    version: '1.3.0',
+    version: '1.3.1',
     name: 'Shinigami',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls manga from Shinigami',
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari Shinigami.',
     contentRating: ContentRating.EVERYONE,
     websiteBaseURL: BASE_URL,
     sourceTags: [
         {
-            text: 'Indonesian',
+            text: 'Indonesia',
             type: BadgeColor.GREY
         }
     ],
@@ -100,7 +100,7 @@ export class Shinigami extends Source {
 
         for (let i = 0; i < maxPages; i++) {
             const cursorParam = cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
-            const data = await this.apiGet(`/v1/chapter/${encodeURIComponent(mangaId)}/list?limit=100&sort_by=chapter_number&sort_order=desc${cursorParam}`)
+            const data = await this.apiGet(`/v1/chapter/${encodeURIComponent(mangaId)}/list?limit=500&sort_by=chapter_number&sort_order=desc${cursorParam}`)
             if (data.retcode !== 0) break
 
             const batch = Array.isArray(data.data) ? data.data : []

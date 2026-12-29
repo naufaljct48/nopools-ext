@@ -12,11 +12,10 @@ export const PORTAL_URLS = [
 ]
 
 // Next.js Server Action hashes (auto-refreshed from chunks if rotated)
-export const DEFAULT_RUN_API_ACTION = '40c8a8edbcb0200dcadd89e7bc96684b7a5153e8ab'
+export const DEFAULT_RUN_API_ACTION = '401aa93d9a7dc67b5455eb4cc63bbebf4b50c6fec8'
 export const DEFAULT_UNLOCK_PAGES_ACTION = '603e8cd8a82ce1bd958c99197d5816de779f853c41'
 
 // Covers are presigned S3 links on cvr.voratoon.*; page images live on cdn.voratoon.com unsigned
-export const PRESIGN_HOST = 'cvr.voratoon.me'
 export const isPresignHost = (url: string): boolean => /:\/\/cvr\.voratoon\.[a-z]+/i.test(url)
 
 export const createRequestObject = (requestObj: any, baseUrl: string = BASE_URL): Request => {

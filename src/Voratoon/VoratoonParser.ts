@@ -27,10 +27,13 @@ export const parseMangaDetails = (data: any, mangaId: string): SourceManga => {
     }
     if (titles.length === 0) titles.push(mangaId)
 
-    const genreTags: Tag[] = (mangaData.genres ?? [])
-        .map((genre: any) => String(genre?.data?.name ?? '').trim())
-        .filter((name: string) => name)
-        .map((name: string) => App.createTag({ id: name, label: name }))
+    const genreTags: Tag[] = []
+    for (const genre of mangaData.genres ?? []) {
+        const name = String(genre?.data?.name ?? '').trim()
+        const id = genre?.id
+        if (!name || id === undefined || id === null) continue
+        genreTags.push(App.createTag({ id: `genre:${id}`, label: name }))
+    }
 
     return App.createSourceManga({
         id: mangaId,

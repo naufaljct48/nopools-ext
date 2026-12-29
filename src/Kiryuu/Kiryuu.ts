@@ -97,15 +97,15 @@ const getIncludedTagsByPrefix = (query: SearchRequest, prefix: string): string[]
 }
 
 export const KiryuuInfo: SourceInfo = {
-    version: '2.2.13',
+    version: '2.2.14',
     name: 'Kiryuu',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls manga from Kiryuu',
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari Kiryuu.',
     contentRating: ContentRating.MATURE,
     websiteBaseURL: WEBSITE_BASE,
-    sourceTags: [{ text: 'Indonesian', type: BadgeColor.GREY }],
+    sourceTags: [{ text: 'Indonesia', type: BadgeColor.GREY }],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI,
 }
 

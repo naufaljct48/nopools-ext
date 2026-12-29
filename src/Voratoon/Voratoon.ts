@@ -39,15 +39,15 @@ import {
 const PAGE_SIZE = 24
 
 export const VoratoonInfo: SourceInfo = {
-    version: '1.1.1',
+    version: '1.1.2',
     name: 'Voratoon',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls manga from Voratoon (API-based)',
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari Voratoon.',
     contentRating: ContentRating.MATURE,
     websiteBaseURL: BASE_URL,
-    sourceTags: [{ text: 'Indonesian', type: BadgeColor.GREY }],
+    sourceTags: [{ text: 'Indonesia', type: BadgeColor.GREY }],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI
 }
 

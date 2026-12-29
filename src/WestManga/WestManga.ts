@@ -19,15 +19,15 @@ import { createRequestObject, FALLBACK_BASES, PORTAL_URL, WEBSITE_BASE } from '.
 import { parseChapterDetails, parseChapterList, parseMangaDetails, parseMangaList, parseSearchTags } from './WestMangaParser'
 
 export const WestMangaInfo: SourceInfo = {
-    version: '1.2.0',
+    version: '1.2.1',
     name: 'WestManga',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension yang mengambil manga dari WestManga (API)',
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari WestManga.',
     contentRating: ContentRating.EVERYONE,
     websiteBaseURL: WEBSITE_BASE,
-    sourceTags: [{ text: 'Indonesian', type: BadgeColor.GREY }],
+    sourceTags: [{ text: 'Indonesia', type: BadgeColor.GREY }],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI,
 }
 

@@ -1,6 +1,6 @@
 import { Request } from '@paperback/types'
 
-export const BASE_URL = 'https://01.komiku.asia'
+export const BASE_URL = 'https://02.komiku.asia'
 export const API_URL = `${BASE_URL}/api/v2`
 
 export const createRequestObject = (requestObj: any): Request => {

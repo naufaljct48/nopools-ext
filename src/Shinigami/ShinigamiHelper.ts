@@ -1,7 +1,7 @@
-import { Request, Tag } from '@paperback/types'
+import { Request } from '@paperback/types'
 
 export const API_URL = 'https://api.shinigami.io'
-export const BASE_URL = 'https://s1.shinigami.mx'
+export const BASE_URL = 'https://s2.shinigami.mx'
 
 export const createRequestObject = (requestObj: any): Request => {
     const url: string = requestObj?.url ?? ''
@@ -48,15 +48,4 @@ export const parseStatus = (status: number | string): string => {
         case 3: return 'Hiatus'
         default: return 'Unknown'
     }
-}
-
-export const getTaxonomyNames = (taxonomy: any, key: string): string => {
-    return taxonomy?.[key]?.map((item: any) => item.name).join(', ') ?? ''
-}
-
-export const parseTaxonomyTags = (taxonomy: any, key: string): Tag[] => {
-    return (taxonomy?.[key] ?? []).map((item: any) => App.createTag({
-        id: String(item.slug ?? item.id ?? ''),
-        label: String(item.name ?? '')
-    }))
 }

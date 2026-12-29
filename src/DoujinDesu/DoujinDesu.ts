@@ -35,16 +35,16 @@ import {
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 
 export const DoujinDesuInfo: SourceInfo = {
-    version: '6.0.4',
+    version: '6.0.5',
     name: 'DoujinDesu',
     icon: 'icon.png',
     author: 'NaufalJCT48',
     authorWebsite: 'https://github.com/naufaljct48',
-    description: 'Extension that pulls adult manga from DoujinDesu (API-based)',
+    description: 'Baca komik dewasa bahasa Indonesia dari DoujinDesu. Khusus 18+.',
     contentRating: ContentRating.ADULT,
     websiteBaseURL: BASE_URL,
     sourceTags: [
-        { text: 'Indonesian', type: BadgeColor.GREY },
+        { text: 'Indonesia', type: BadgeColor.GREY },
         { text: '18+', type: BadgeColor.RED }
     ],
     intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED | SourceIntents.SETTINGS_UI,
