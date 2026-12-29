@@ -97,7 +97,6 @@ const catalog = [
             .map(s => ({
                 id: s.id,
                 name: s.name,
-                version: s.version,
                 desc: s.description || '',
                 contentRating: s.contentRating,
                 badges: s.badges,
@@ -313,7 +312,6 @@ h1{font-size:clamp(1.85rem,4.6vw,2.75rem);font-weight:700;line-height:1.04;lette
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;gap:5px;flex-wrap:wrap}
 .chip{font-size:.68rem;padding:3px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;font-weight:600}
-.chip.ver{color:var(--text);background:var(--panel-2)}
 .chip.adult{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%, transparent)}
 .chip.mature{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%, transparent)}
 .chip.everyone{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%, transparent)}
@@ -395,7 +393,6 @@ function buildLandingHtml({ prefix, noindex = false, banner = '' }, status) {
           <h3 class="name">${esc(s.name)} <span aria-hidden="true">${languageFlag(s)}</span></h3>
           <p class="desc">${esc(s.desc || '')}</p>
           <div class="meta">
-            <span class="chip ver">v${esc(s.version)}</span>
             <span class="chip ${r.cls}">${r.label}</span>
             <span class="chip status ${ok ? 'ok' : 'down'}">${ok ? '●' : '▲'} ${statusLabel}</span>${editionChip}
           </div>

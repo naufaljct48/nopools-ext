@@ -6,7 +6,8 @@ import {
     type SourceDeveloper
 } from '@paperback/types'
 
-export const REVISION = 1
+// Raise by one when only the adapter changes, so every source updates
+export const REVISION = 0
 
 export interface LegacySourceTag {
     readonly text: string
@@ -26,6 +27,7 @@ export interface LegacySourceInfo {
 }
 
 export interface ExtensionInfoOptions {
+    base?: string
     language?: string
     settings?: boolean
 }
@@ -39,6 +41,28 @@ const BADGE_COLORS: Record<string, { backgroundColor: string, textColor: string 
 }
 
 const DEFAULT_BADGE_COLORS = { backgroundColor: '#1E40AF', textColor: '#FFFFFF' }
+
+/**
+ * This edition counts from 1.0.0 and then follows the 0.8 source: `base` is the 0.8 version that
+ * became 1.0.0, so a patch there is a patch here. Starting low also keeps the app from offering
+ * this file as an update to an installed 0.8 source with the same id.
+ */
+export function editionVersion(legacyVersion: string, base = '1.0.0'): string {
+    const [major = 0, minor = 0, patch = 0] = legacyVersion.split('.').map(Number)
+    const [baseMajor = 0, baseMinor = 0, basePatch = 0] = base.split('.').map(Number)
+
+    let parts = [1, 0, patch - basePatch + REVISION]
+    if (major !== baseMajor) {
+        parts = [1 + major - baseMajor, minor, patch + REVISION]
+    } else if (minor !== baseMinor) {
+        parts = [1, minor - baseMinor, patch + REVISION]
+    }
+
+    if (parts.some((part) => !(part >= 0)) || (parts[0] ?? 0) < 1) {
+        throw new Error(`0.8 version ${legacyVersion} is lower than its base ${base} in sources.mjs`)
+    }
+    return parts.join('.')
+}
 
 export function mapContentRating(legacyRating: string): ContentRating {
     switch (legacyRating.toUpperCase()) {
@@ -80,7 +104,7 @@ export function toExtensionInfo(
         : { name: legacy.author }
 
     return {
-        version: `${legacy.version}-rev.${REVISION}`,
+        version: editionVersion(legacy.version, options.base),
         name: legacy.name,
         description: legacy.description,
         icon: legacy.icon,

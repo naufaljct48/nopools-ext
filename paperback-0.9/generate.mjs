@@ -38,6 +38,9 @@ function buildMainOptions(opt) {
 
 function buildInfoOptions(opt) {
     const entries = []
+    if (opt.base) {
+        entries.push(`base: ${quoteString(opt.base)}`)
+    }
     if (opt.language) {
         entries.push(`language: ${quoteString(opt.language)}`)
     }
