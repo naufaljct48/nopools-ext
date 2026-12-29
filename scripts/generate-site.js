@@ -280,7 +280,7 @@ h1{font-size:clamp(1.85rem,4.6vw,2.75rem);font-weight:700;line-height:1.04;lette
 .info-box{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin:24px 0}
 .info-box h2{font-size:1.08rem;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
 .info-box p{color:var(--muted);font-size:.88rem;line-height:1.6}
-.info-box p+p{margin-top:10px}
+.info-box p+p,.info-box ol+p{margin-top:10px}
 .info-box ol{color:var(--muted);font-size:.88rem;line-height:1.6;padding-left:20px}
 .info-box li+li{margin-top:6px}
 .info-box a{color:var(--link);text-decoration:none;font-weight:600}
@@ -414,11 +414,30 @@ function buildLandingHtml({ prefix, noindex = false, banner = '' }, status) {
         ? '\n    <p class="hero-note">Baru pasang atau update Paperback dari App Store? Pilih&nbsp;0.9. Versinya tertulis di Settings Paperback, di bawah logo.</p>'
         : ''
 
+    const moveNote = hasNext
+        ? '\n    <p>Pernah memakai source Nopools di Paperback 0.8? <a href="#pindah">Hapus dulu source lamanya</a>.</p>'
+        : ''
+
+    const moveHelpBox = hasNext
+        ? `      <section class="info-box" id="pindah">
+        <h2>Pindah dari source 0.8?</h2>
+        <ol>
+          <li>Backup library kamu dulu.</li>
+          <li>Di Paperback, buka Settings, lalu Extensions. Hapus source Nopools yang lama dan repo Nopools Omakase (0.8).</li>
+          <li>Tekan Pasang untuk Paperback 0.9 di halaman ini, lalu pasang lagi source-nya.</li>
+        </ol>
+        <p>Kalau source lama tidak dihapus dulu, bisa muncul error <code>Can't find variable: Sources</code>.</p>
+      </section>
+
+`
+        : ''
+
     const blurHelpBox = hasNext
         ? `      <section class="info-box">
         <h2>Sampul buram di Paperback 0.9?</h2>
-        <p>Paperback 0.9 memburamkan sampul 18+ dan sampul yang ratingnya tidak diketahui. Kalau semua sampul buram, kamu masih memakai source 0.8. Tambahkan repo 0.9 dari tombol di atas, lalu pasang source-nya dari sana.</p>
-        <p>Untuk sampul 18+, buka Settings iPhone, lalu Apps, lalu Paperback, dan nyalakan Content Settings. Setelah itu buka Settings di Paperback, lalu General Settings, dan atur Library Content Settings serta Search Content Settings.</p>
+        <p>Paperback 0.9 memburamkan sampul Mature, sampul 18+, dan judul lama yang dulu dibuka lewat source 0.8. Gambarnya tidak rusak.</p>
+        <p>Untuk membukanya, buka Settings iPhone, lalu Apps, lalu Paperback, dan nyalakan Content Settings. Setelah itu buka Settings di Paperback, lalu General Settings, dan nyalakan semua pilihan di Library Content Settings dan Search Content Settings.</p>
+        <p>Kalau semua sampul di halaman depan source buram, kamu masih memakai source 0.8. <a href="#pindah">Ikuti langkah pindahnya</a>.</p>
       </section>
 
 `
@@ -483,7 +502,7 @@ ${banner}  <section class="info-box">
       <li>Pasang Paperback dari App Store.</li>
       <li>Buka halaman ini di iPhone atau iPad, lalu tekan tombol sesuai versi Paperback kamu.</li>
       <li>Di Paperback, buka Settings, lalu Extensions. Pilih Nopools dan pasang source yang kamu mau.</li>
-    </ol>
+    </ol>${moveNote}
   </section>
 
   <div class="toolbar">
@@ -507,7 +526,7 @@ ${cards}
     <p class="empty" id="empty">Tidak ada source yang cocok.</p>
 
     <div class="info-stack">
-${blurHelpBox}      <section class="info-box">
+${moveHelpBox}${blurHelpBox}      <section class="info-box">
         <h2>Source tidak kebuka?</h2>
         <p>Coba ganti DNS dulu. Beberapa provider internet di Indonesia memblokir situs komik, jadi source terlihat mati padahal situsnya hidup. Aplikasi 1.1.1.1 dari Cloudflare biasanya cukup.</p>
         <p>${cloudflareLine}</p>
