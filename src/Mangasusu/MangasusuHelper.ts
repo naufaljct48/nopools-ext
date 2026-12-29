@@ -38,13 +38,13 @@ export const getViewMoreItemsMangasusu = async (
     homepageSectionId: string,
     metadata: any
 ): Promise<any> => {
-    const page = metadata?.page ?? 2
+    const page = metadata?.page ?? 1
     // NOTE: path-style /komik/page/N/ is ignored by the server (always returns
     // page 1) -> infinite loop. ?page=N is the working pagination.
     const path = homepageSectionId === 'popular_today'
         ? `komik/?page=${page}&status=&type=&order=popular`
         : homepageSectionId === 'project'
-            ? `project/page/${page}/`
+            ? (page > 1 ? `project/page/${page}/` : 'project/')
             : `komik/?page=${page}&order=update`
 
     const request = App.createRequest({

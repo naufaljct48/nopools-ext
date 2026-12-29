@@ -32,7 +32,7 @@ const DOMAIN = 'https://kanzenin.info'
 export const KanzeninInfo: SourceInfo = {
     version: getExportVersion('0.1.3'),
     name: 'Kanzenin',
-    description: `Extension that pulls manga from ${DOMAIN}`,
+    description: 'Baca komik dewasa bahasa Indonesia dari Kanzenin. Khusus 18+.',
     author: 'NaufalJCT48',
     authorWebsite: 'http://github.com/NaufalJCT48',
     icon: 'icon.png',
@@ -54,6 +54,11 @@ export const KanzeninInfo: SourceInfo = {
 export class Kanzenin extends MangaStream {
 
     baseUrl: string = DOMAIN
+
+    override usePostIds = false
+    override keepKnownPostIds = true
+
+    override manga_tag_selector_box = 'div.seriestugenre'
 
     override configureSections(): void {
         this.homescreen_sections['popular_today'].section = createHomeSection('popular_today', 'Featured', true, HomeSectionType.featured)

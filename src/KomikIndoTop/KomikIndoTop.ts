@@ -19,7 +19,7 @@ const DOMAIN = 'https://komikindo.blog'
 export const KomikIndoTopInfo: SourceInfo = {
     version: getExportVersion('0.0.4'),
     name: 'KomikIndoTop',
-    description: `Extension that pulls manga from ${DOMAIN}`,
+    description: 'Baca komik dewasa bahasa Indonesia dari KomikIndoTop. Khusus 18+.',
     author: 'NaufalJCT48',
     authorWebsite: 'http://github.com/NaufalJCT48',
     icon: 'icon.png',

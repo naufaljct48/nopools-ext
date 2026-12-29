@@ -40,12 +40,12 @@ export const getViewMoreItemsKomikTap = async (
         return undefined // fallback to base
     }
 
-    const page = metadata?.page ?? 2
+    const page = metadata?.page ?? 1
     // NOTE: path-style /manga/page/N/ is ignored by the server (always returns
     // page 1) -> infinite loop. ?page=N is the working pagination.
     const request = App.createRequest({
         url: homepageSectionId === 'project'
-            ? `${source.baseUrl}/project/page/${page}/`
+            ? (page > 1 ? `${source.baseUrl}/project/page/${page}/` : `${source.baseUrl}/project/`)
             : `${source.baseUrl}/manga/?page=${page}&order=update`,
         method: 'GET'
     })

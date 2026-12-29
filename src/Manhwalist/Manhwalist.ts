@@ -20,7 +20,7 @@ const DOMAIN = 'https://m1.manhwalist.my.id'
 export const ManhwalistInfo: SourceInfo = {
     version: getExportVersion('0.0.2'),
     name: 'Manhwalist',
-    description: `Extension that pulls manga from ${DOMAIN}`,
+    description: 'Baca manga, manhwa, dan manhua bahasa Indonesia dari Manhwalist.',
     author: 'NaufalJCT48',
     authorWebsite: 'http://github.com/NaufalJCT48',
     icon: 'icon.png',
@@ -39,6 +39,9 @@ export class Manhwalist extends MangaStream {
 
     baseUrl: string = DOMAIN
 
+    override usePostIds = false
+    override keepKnownPostIds = true
+
     // Themesia "mangareader" theme: default `manga` directory, `span.mgen` tag box and
     // English month names all match the base class, so only sections need wiring.
     override configureSections(): void {
@@ -48,14 +51,12 @@ export class Manhwalist extends MangaStream {
         this.homescreen_sections['top_weekly'].enabled = false
 
         this.homescreen_sections['project'].enabled = true
-        // Project Update renders utao/uta cards, not the bsx cards the base assumes
-        this.homescreen_sections['project'].selectorFunc = ($: CheerioAPI) => $('div.uta', $('h2:contains(Project Update)')?.parent()?.next())
+        this.homescreen_sections['project'].selectorFunc = ($: CheerioAPI) => $('div.bsx', $('h2:contains(Project Update)')?.parent()?.next())
         this.homescreen_sections['project'].titleSelectorFunc = ($: CheerioAPI, element: BasicAcceptedElems<AnyNode>) => $('a', element).first().attr('title')
-        // utao cards keep the chapter label in div.luf/div.bigor, not in div.epxs
+        // Project Update cards keep the chapter label in div.bigor li > a, not div.epxs
         this.homescreen_sections['project'].subtitleSelectorFunc = ($: CheerioAPI, element: BasicAcceptedElems<AnyNode>) => $('li > a, div.epxs', $('span.eggchap, div.luf, div.bigor', element)).first().text().trim()
-        // Listing pages honour `?page=N`; path-style /manga/page/N/ is ignored by this theme
-        this.homescreen_sections['project'].getViewMoreItemsFunc = (page: string) => `manga/?page=${page}&status=&type=&order=update`
 
+        this.homescreen_sections['latest_update'].selectorFunc = ($: CheerioAPI) => $('div.bsx', $('h2:contains(Latest Update)')?.parent()?.next())
         this.homescreen_sections['popular_today'].getViewMoreItemsFunc = (page: string) => `manga/?page=${page}&status=&type=&order=popular`
         this.homescreen_sections['latest_update'].getViewMoreItemsFunc = (page: string) => `manga/?page=${page}&status=&type=&order=update`
     }

@@ -40,7 +40,7 @@ import {
 } from './MangaStreamInterfaces'
 
 // Set the version for the base, changing this version will change the versions of all sources
-const BASE_VERSION = '3.1.3'
+const BASE_VERSION = '3.1.4'
 export const getExportVersion = (EXTENSION_VERSION: string): string => {
     return BASE_VERSION.split('.').map((x, index) => Number(x) + Number(EXTENSION_VERSION.split('.')[index])).join('.')
 }
@@ -156,6 +156,24 @@ export abstract class MangaStream extends Source {
      * If it's not possible to use postIds for certain reasons, you can disable this here.
      */
     usePostIds = true
+
+    /**
+     * Set to true on a source that moved from post IDs to slugs only recently: lists then keep
+     * returning the post ID of a title this device already knew, so saved titles still match.
+     * Leave it off where the move is older, because those libraries already hold slugs.
+     */
+    keepKnownPostIds = false
+
+    /**
+     * The query parameter name used for title search.
+     * Default = "s"
+     */
+    searchTitleParam = 's'
+
+    /**
+     * Use `/<directoryPath>/page/<N>/?<searchTitleParam>=...` for title search page 2+.
+     */
+    searchPagePath = true
 
     // ----MANGA DETAILS SELECTORS----
     /**
@@ -294,6 +312,34 @@ export abstract class MangaStream extends Source {
 
     stateManager = App.createSourceStateManager()
     parser = new MangaStreamParser()
+    chapterLinks: Map<string, Record<string, string>> = new Map()
+
+    rememberChapterLinks(mangaId: string, $: cheerio.CheerioAPI): void {
+        const links: Record<string, string> = Object.create(null)
+        const seen = new Set<string>()
+        let count = 0
+
+        for (const chapter of $('div#chapterlist li[data-num]').toArray()) {
+            const id = $(chapter).attr('data-num')
+            if (!id || seen.has(id)) continue
+            seen.add(id)
+            const href = $('a', chapter).attr('href') ?? ''
+            if (href) {
+                links[id] = href
+                count++
+            }
+        }
+
+        if (count === 0) return
+
+        this.chapterLinks.delete(mangaId)
+        this.chapterLinks.set(mangaId, links)
+        while (this.chapterLinks.size > 10) {
+            const oldest = this.chapterLinks.keys().next().value
+            if (oldest === undefined) break
+            this.chapterLinks.delete(oldest)
+        }
+    }
 
     getMangaShareUrl(mangaId: string): string {
         // A numeric id on a slug-mode source is a legacy postId (see getMangaPageUrl)
@@ -346,10 +392,31 @@ export abstract class MangaStream extends Source {
         this.checkResponseError(response)
         const $ = cheerio.load(response.data as string)
 
-        return this.parser.parseChapterList($, mangaId, this)
+        const chapters = this.parser.parseChapterList($, mangaId, this)
+        this.rememberChapterLinks(mangaId, $)
+        return chapters
     }
 
     async getChapterDetails(mangaId: string, chapterId: string): Promise<ChapterDetails> {
+        const cachedLinks = this.chapterLinks.get(mangaId)
+        const cachedUrl = cachedLinks?.[chapterId]
+        if (cachedLinks && cachedUrl) {
+            const cachedRequest = App.createRequest({
+                url: cachedUrl,
+                method: 'GET'
+            })
+            const cachedResponse = await this.requestManager.schedule(cachedRequest, 1)
+            if (cachedResponse.status !== 404) {
+                this.checkResponseError(cachedResponse)
+                const cached$ = cheerio.load(cachedResponse.data as string)
+                return this.parser.parseChapterDetails(cached$, mangaId, chapterId)
+            }
+            delete cachedLinks[chapterId]
+            if (Object.keys(cachedLinks).length === 0) {
+                this.chapterLinks.delete(mangaId)
+            }
+        }
+
         // Request the manga page
         const request = App.createRequest({
             url: await this.getMangaPageUrl(mangaId),
@@ -365,6 +432,8 @@ export abstract class MangaStream extends Source {
         if (chapters.length === 0) {
             throw new Error(`Unable to fetch chapter list for manga with mangaId: ${mangaId}`)
         }
+
+        this.rememberChapterLinks(mangaId, $)
 
         const chapter = chapters.find(x => $(x).attr('data-num') === chapterId)
         if (!chapter) {
@@ -411,12 +480,12 @@ export abstract class MangaStream extends Source {
         const $ = cheerio.load(response.data as string)
         const results = await this.parser.parseSearchResults($, this)
 
+        const usePostIds = await this.getUsePostIds()
         const manga: PartialSourceManga[] = []
         for (const result of results) {
-            let mangaId: string = result.slug
-            if (await this.getUsePostIds()) {
-                mangaId = await this.slugToPostId(result.slug, result.path)
-            }
+            const mangaId: string = usePostIds
+                ? await this.slugToPostId(result.slug, result.path)
+                : await this.resolveListId(result.slug)
 
             manga.push(App.createPartialSourceManga({
                 mangaId,
@@ -434,14 +503,34 @@ export abstract class MangaStream extends Source {
     }
 
     async constructSearchRequest(page: number, query: SearchRequest): Promise<any> {
+        const rawGenreSlug = !query?.title
+            ? query?.includedTags?.find(tag => tag.id && !tag.id.includes(':'))?.id
+            : undefined
+        if (rawGenreSlug) {
+            const path = page > 1
+                ? `genres/${rawGenreSlug}/page/${page}/`
+                : `genres/${rawGenreSlug}/`
+            return App.createRequest({
+                url: `${this.baseUrl}/${path}`,
+                method: 'GET'
+            })
+        }
+
         let urlBuilder: URLBuilder = new URLBuilder(this.baseUrl)
             .addPathComponent(this.directoryPath)
-            .addQueryParameter('page', page.toString())
 
         if (query?.title) {
-            urlBuilder = urlBuilder.addQueryParameter('s', encodeURIComponent(query?.title.replace(/[ΓÇÖΓÇô][a-z]*/g, '') ?? ''))
+            if (this.searchPagePath && page > 1) {
+                urlBuilder = urlBuilder
+                    .addPathComponent('page')
+                    .addPathComponent(page.toString())
+            } else {
+                urlBuilder = urlBuilder.addQueryParameter('page', page.toString())
+            }
+            urlBuilder = urlBuilder.addQueryParameter(this.searchTitleParam, encodeURIComponent(query?.title.replace(/[\u2019\u2013][a-z]*/g, '') ?? ''))
         } else {
             urlBuilder = urlBuilder
+                .addQueryParameter('page', page.toString())
                 .addQueryParameter('genre', getFilterTagsBySection('genres', query?.includedTags, true))
                 .addQueryParameter('genre', getFilterTagsBySection('genres', query?.excludedTags, false, await this.supportsTagExclusion()))
                 .addQueryParameter('status', getIncludedTagBySection('status', query?.includedTags))
@@ -515,6 +604,7 @@ export abstract class MangaStream extends Source {
         })
 
         const response = await this.requestManager.schedule(request, 1)
+        this.checkResponseError(response)
         const $ = cheerio.load(response.data as string)
 
         const items: PartialSourceManga[] = await this.parser.parseViewMore($, this)
@@ -526,6 +616,15 @@ export abstract class MangaStream extends Source {
     }
 
     // Utility
+
+    async resolveListId(slug: string): Promise<string> {
+        if (!slug || !this.keepKnownPostIds) return slug
+        const mapped = await this.stateManager.retrieve(slug)
+        if ((typeof mapped === 'string' || typeof mapped === 'number') && /^\d+$/.test(String(mapped))) {
+            return String(mapped)
+        }
+        return slug
+    }
 
     async slugToPostId(slug: string, path: string): Promise<string> {
         if ((await this.stateManager.retrieve(slug)) == null) {
@@ -555,6 +654,7 @@ export abstract class MangaStream extends Source {
         })
 
         const response = await this.requestManager.schedule(request, 1)
+        this.checkResponseError(response)
         const $ = cheerio.load(response.data as string)
 
         let parseSlug: any
@@ -607,6 +707,7 @@ export abstract class MangaStream extends Source {
         })
 
         const response = await this.requestManager.schedule(request, 1)
+        this.checkResponseError(response)
         const $ = cheerio.load(response.data as string)
 
         // Step 1: Try to get postId from shortlink
@@ -664,6 +765,9 @@ export abstract class MangaStream extends Source {
                 throw new Error(`CLOUDFLARE BYPASS ERROR:\nPlease go to the homepage of <${this.baseUrl}> and press the cloud icon.`)
             case 404:
                 throw new Error(`The requested page ${response.request.url} was not found!`)
+        }
+        if (status >= 400) {
+            throw new Error(`HTTP ${status} for ${response.request.url}`)
         }
     }
 }

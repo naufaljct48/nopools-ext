@@ -32,7 +32,7 @@ const DOMAIN = 'https://mangasusuku.com'
 export const MangasusuInfo: SourceInfo = {
     version: getExportVersion('0.0.11'),
     name: 'Mangasusu',
-    description: `Extension that pulls manga from ${DOMAIN}`,
+    description: 'Baca komik dewasa bahasa Indonesia dari Mangasusu. Khusus 18+.',
     author: 'NaufalJCT48',
     authorWebsite: 'http://github.com/NaufalJCT48',
     icon: 'icon.png',

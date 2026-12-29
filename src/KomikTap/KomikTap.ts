@@ -27,7 +27,7 @@ const DOMAIN = 'https://komiktap.info'
 export const KomikTapInfo: SourceInfo = {
     version: getExportVersion('3.0.7'),
     name: 'KomikTap',
-    description: `Extension that pulls manga from ${DOMAIN}`,
+    description: 'Baca komik dewasa bahasa Indonesia dari KomikTap. Khusus 18+.',
     author: 'NaufalJCT48',
     authorWebsite: 'http://github.com/NaufalJCT48',
     icon: 'icon.png',
@@ -49,6 +49,9 @@ export const KomikTapInfo: SourceInfo = {
 export class KomikTap extends MangaStream {
 
     baseUrl: string = DOMAIN
+
+    override usePostIds = false
+    override keepKnownPostIds = true
 
     override manga_tag_selector_box = 'div.seriestugenre'
 

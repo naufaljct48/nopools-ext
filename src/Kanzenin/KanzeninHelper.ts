@@ -38,13 +38,13 @@ export const getViewMoreItemsKanzenin = async (
     homepageSectionId: string,
     metadata: any
 ): Promise<any> => {
-    const page = metadata?.page ?? 2
+    const page = metadata?.page ?? 1
     // NOTE: path-style /manga/page/N/ is ignored by the server (always returns
     // page 1) -> infinite loop. ?page=N is the working pagination.
     const path = homepageSectionId === 'popular_today'
         ? `manga/?page=${page}&status=&type=&order=popular`
         : homepageSectionId === 'project'
-            ? `project/page/${page}/`
+            ? (page > 1 ? `project/page/${page}/` : 'project/')
             : `manga/?page=${page}&status=&type=&order=update`
 
     const request = App.createRequest({

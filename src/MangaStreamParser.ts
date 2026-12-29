@@ -23,12 +23,12 @@ export class MangaStreamParser {
 
     parseMangaDetails($: CheerioAPI, mangaId: string, source: any): SourceManga {
         const titles: string[] = []
-        titles.push(decodeHTMLEntity($('h1.entry-title')
-        .text()
-        .trim()
-        .replace(/\s*(Komik|Manhwa|Manga|Manhua|Bahasa\s?Indonesia)\s*/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()))
+        titles.push(decodeHTMLEntity($('h1.entry-title').text())
+            .replace(/\s+/g, ' ')
+            .trim()
+            .replace(/^komik\s+/i, '')
+            .replace(/\s+bahasa\s?indonesia$/i, '')
+            .trim())
 
         const altTitles = $(`span:contains(${source.manga_selector_AlternativeTitles}), b:contains(${source.manga_selector_AlternativeTitles})+span, .imptdt:contains(${source.manga_selector_AlternativeTitles}) i, h1.entry-title+span`).contents().remove().last().text().split(',') // Language dependant
         for (const title of altTitles) {
@@ -53,14 +53,20 @@ export class MangaStreamParser {
             arrayTags.push({ id, label })
         }
 
-        const rawStatus = $(`span:contains(${source.manga_selector_status}), .fmed b:contains(${source.manga_selector_status})+span, .imptdt:contains(${source.manga_selector_status}) i`).contents().remove().last().text().trim()
-        let status
+        const rawStatus = $(`span:contains(${source.manga_selector_status}), .fmed b:contains(${source.manga_selector_status})+span, .imptdt:contains(${source.manga_selector_status}) i, tr td:contains(${source.manga_selector_status}) + td`).contents().remove().last().text().trim()
+        let status: string
         switch (rawStatus.toLowerCase()) {
             case source.manga_StatusTypes.ONGOING.toLowerCase():
                 status = 'Ongoing'
                 break
             case source.manga_StatusTypes.COMPLETED.toLowerCase():
+            case 'completed':
+            case 'tamat':
+            case 'end':
                 status = 'Completed'
+                break
+            case 'hiatus':
+                status = 'Hiatus'
                 break
             default:
                 status = 'Ongoing'
@@ -102,11 +108,8 @@ export class MangaStreamParser {
             const date = convertDate($('span.chapterdate', chapter).text().trim(), source)
             // Set data-num attribute as id
             const id = chapter.attribs['data-num'] ?? ''
-            const chapterNumberRegex = id.match(/(\d+\.?\d?)+/)
-            let chapterNumber = 0
-            if (chapterNumberRegex && chapterNumberRegex[1]) {
-                chapterNumber = Number(chapterNumberRegex[1])
-            }
+            const chapterNumberMatch = id.match(/\d+(?:\.\d+)?/)
+            const chapterNumber = chapterNumberMatch ? Number(chapterNumberMatch[0]) : 0
 
             // Some themes ship a hidden template row with an empty data-num — skip it
             // instead of failing the whole list (the empty-list guard below still catches
@@ -175,7 +178,14 @@ export class MangaStreamParser {
 
         for (const index of scriptObj.sources) { // Check all sources, if empty continue.
             if (index?.images.length == 0) continue
-            index.images.map((p: string) => pages.push(encodeURI(p.trim())))
+            index.images.map((p: string) => {
+                const trimmed = p.trim()
+                pages.push(/%[0-9a-fA-F]{2}/.test(trimmed) ? trimmed : encodeURI(trimmed))
+            })
+        }
+
+        if (pages.length === 0) {
+            throw new Error(`Couldn't find any pages for chapter ${chapterId} of manga ${mangaId}`)
         }
 
         const chapterDetails = App.createChapterDetails({
@@ -245,6 +255,7 @@ export class MangaStreamParser {
 
     async parseViewMore($: CheerioAPI, source: any): Promise<PartialSourceManga[]> {
         const items: PartialSourceManga[] = []
+        const usePostIds = await source.getUsePostIds()
 
         for (const manga of $('div.bs', 'div.listupd').toArray()) {
             const title = $('a', manga).attr('title')
@@ -254,7 +265,9 @@ export class MangaStreamParser {
             const slug: string = this.idCleaner($('a', manga).attr('href') ?? '')
             const path: string = ($('a', manga).attr('href') ?? '').replace(/\/$/, '').split('/').slice(-2).shift() ?? ''
             const postId = $('a', manga).attr('rel')
-            const mangaId: string = await source.getUsePostIds() ? (isNaN(Number(postId)) ? await source.slugToPostId(slug, path) : postId) : slug
+            const mangaId: string = usePostIds
+                ? (isNaN(Number(postId)) ? await source.slugToPostId(slug, path) : postId)
+                : await source.resolveListId(slug)
 
             if (!mangaId || !title) {
                 console.log(`Failed to parse homepage sections for ${source.baseUrl}`)
@@ -281,6 +294,8 @@ export class MangaStreamParser {
             return items
         }
 
+        const usePostIds = await source.getUsePostIds()
+
         for (const manga of mangas.toArray()) {
             const title = section.titleSelectorFunc($, manga)
 
@@ -290,7 +305,9 @@ export class MangaStreamParser {
             const slug: string = this.idCleaner($('a', manga).attr('href') ?? '')
             const path: string = ($('a', manga).attr('href') ?? '').replace(/\/$/, '').split('/').slice(-2).shift() ?? ''
             const postId = $('a', manga).attr('rel')
-            const mangaId: string = await source.getUsePostIds() ? (isNaN(Number(postId)) ? await source.slugToPostId(slug, path) : postId) : slug
+            const mangaId: string = usePostIds
+                ? (isNaN(Number(postId)) ? await source.slugToPostId(slug, path) : postId)
+                : await source.resolveListId(slug)
 
             if (!mangaId || !title) {
                 console.log(`Failed to parse homepage sections for ${source.baseUrl} title (${title}) mangaId (${mangaId})`)
@@ -349,7 +366,7 @@ export class MangaStreamParser {
         }
 
         image = image?.split('?resize')[0] ?? ''
-        image = image.replace(/^\/\//, 'https://')
+        image = image.replace(/^(http:)?\/\//i, 'https://') // iOS refuses plain http
         image = image.replace(/^\//, 'https:/')
 
 
