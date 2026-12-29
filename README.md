@@ -55,10 +55,19 @@ Semua 20 source jalan.
 - Muncul pesan Cloudflare? Di Paperback 0.9, tekan banner di bagian atas. Di 0.8, buka halaman depan source itu, lalu tekan ikon awan.
 - Masih error? Tulis di [GitHub Issues](https://github.com/naufaljct48/nopools-ext/issues): nama source, judul komik, chapter yang bermasalah, dan versi Paperback kamu.
 
-## Sampul buram di Paperback 0.9?
-Paperback 0.9 memburamkan sampul 18+ dan sampul yang ratingnya tidak diketahui. Kalau semua sampul buram, kamu masih memakai source 0.8. Tambahkan repo 0.9, lalu pasang source-nya dari sana.
+## Pindah dari source 0.8?
+1. Backup library kamu dulu.
+2. Di Paperback, buka Settings, lalu Extensions. Hapus source Nopools yang lama dan repo Nopools Omakase (0.8).
+3. Buka [halaman pemasangan](https://naufaljct48.github.io/nopools-ext/), tekan **Pasang untuk Paperback 0.9**, lalu pasang lagi source-nya.
 
-Untuk sampul 18+, buka Settings iPhone, lalu Apps, lalu Paperback, dan nyalakan Content Settings. Setelah itu buka Settings di Paperback, lalu General Settings, dan atur Library Content Settings serta Search Content Settings.
+Kalau source lama tidak dihapus dulu, bisa muncul error `Can't find variable: Sources`.
+
+## Sampul buram di Paperback 0.9?
+Paperback 0.9 memburamkan sampul Mature, sampul 18+, dan judul lama yang dulu dibuka lewat source 0.8. Gambarnya tidak rusak.
+
+Untuk membukanya, buka Settings iPhone, lalu Apps, lalu Paperback, dan nyalakan Content Settings. Setelah itu buka Settings di Paperback, lalu General Settings, dan nyalakan semua pilihan di Library Content Settings dan Search Content Settings.
+
+Kalau semua sampul di halaman depan source buram, kamu masih memakai source 0.8. Ikuti langkah pindah di atas.
 
 ## Minta source atau lapor error
 Buka [Issues](https://github.com/naufaljct48/nopools-ext/issues). Untuk error, tulis nama source, judul komik, chapter, dan versi Paperback kamu.
