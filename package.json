@@ -1,14 +1,23 @@
 {
   "name": "nopools-ext-0.8",
   "version": "0.8.0",
-  "repositoryName": "Nopools MangaStream (0.8)",
-  "description": "Nopools MangaStream for 0.8!",
+  "repositoryName": "Nopools Omakase (0.8)",
+  "description": "Indonesian manga, manhwa and manhua sources for Paperback on iOS",
+  "keywords": [
+    "paperback",
+    "paperback-extensions",
+    "manga",
+    "manhwa",
+    "manhua",
+    "komik",
+    "indonesia"
+  ],
   "main": "index.js",
   "scripts": {
     "bundle": "npx paperback bundle",
     "serve": "npx paperback serve",
     "test": "npx paperback test",
-    "nodemon": "nodemon"
+    "domains": "node scripts/check-domains.js"
   },
   "author": "Nopools",
   "license": "GPL-3.0-or-later",

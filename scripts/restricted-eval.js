@@ -6,13 +6,13 @@
  * A bundle that throws here dies identically on-device, even when
  * `npx paperback test` (which runs in full Node) passes.
  *
- * Usage: node scripts/restricted-eval.js [bundleFolder]   (default bundles/mangastream)
+ * Usage: node scripts/restricted-eval.js [bundleFolder]   (default bundles/omakase)
  */
 const fs = require('fs')
 const path = require('path')
 const vm = require('vm')
 
-const folder = process.argv[2] ?? 'bundles/mangastream'
+const folder = process.argv[2] ?? 'bundles/omakase'
 if (!fs.existsSync(folder)) {
     console.error(`${folder} not found — run "npm run bundle -- --folder=<branch>" first`)
     process.exit(1)
