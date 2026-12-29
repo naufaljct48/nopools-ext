@@ -1,0 +1,23 @@
+{
+  "name": "Nopools (0.9)",
+  "private": true,
+  "type": "module",
+  "description": "Source manga, manhwa, dan manhua bahasa Indonesia untuk Paperback 0.9",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "generate": "node generate.mjs",
+    "bundle": "node generate.mjs && paperback-cli bundle",
+    "test": "node generate.mjs && paperback-cli test --generate --noConsole",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@paperback/toolchain": "1.0.0-alpha.95",
+    "@paperback/types": "1.0.0-alpha.95"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}
